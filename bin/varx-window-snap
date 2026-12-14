@@ -1,0 +1,262 @@
+#!/usr/bin/env python3
+"""Windows 11 Aero Snap, Snap Layouts & Stacked Full-Screen Maximizer for Hyprland.
+
+Supported targets:
+- Directional (Super + Arrow keys): left, right, up, down
+- Stacked full-screen lifecycle: max, restore, toggle-max
+- Direct Snap Layout zones (from Hover Snap Picker):
+  left50, right50, left65, right35, left35, right65,
+  col1, col2, col3, tl, tr, bl, br, center
+Optional 2nd arg: explicit window address (e.g. 0x5596...)
+"""
+
+import json
+import os
+import subprocess
+import sys
+
+GEOM_STORE = "/tmp/varx-win-geometry.json"
+MAX_TAG = "varx-maximized"
+
+
+def hypr_json(cmd: str):
+    out = subprocess.check_output(["hyprctl", cmd, "-j"], text=True)
+    return json.loads(out)
+
+
+def dispatch(lua_expr: str):
+    subprocess.run(["hyprctl", "dispatch", lua_expr], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def approx(a: float, b: float, tol: float = 28.0) -> bool:
+    return abs(a - b) <= tol
+
+
+def load_geoms() -> dict:
+    try:
+        with open(GEOM_STORE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_geoms(data: dict):
+    try:
+        tmp = GEOM_STORE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        os.replace(tmp, GEOM_STORE)
+    except Exception:
+        pass
+
+
+def has_max_tag(win: dict) -> bool:
+    for t in win.get("tags", []) or []:
+        if str(t).rstrip("*") == MAX_TAG:
+            return True
+    return False
+
+
+def main():
+    if len(sys.argv) < 2:
+        sys.exit(1)
+
+    action = sys.argv[1].lower()
+    explicit_addr = sys.argv[2] if len(sys.argv) >= 3 else ""
+
+    if explicit_addr:
+        clients = hypr_json("clients")
+        norm = explicit_addr if explicit_addr.startswith("0x") else ("0x" + explicit_addr)
+        win = next((c for c in clients if c.get("address", "").lower() == norm.lower()), None)
+    else:
+        win = hypr_json("activewindow")
+
+    if not win or not win.get("address"):
+        return
+
+    addr = win["address"]
+    target = f'window = "address:{addr}"'
+    monitors = hypr_json("monitors")
+    mon = next((m for m in monitors if m.get("id") == win.get("monitor")), None) or next((m for m in monitors if m.get("focused")), monitors[0])
+
+    scale = float(mon.get("scale", 1.0) or 1.0)
+    transform = int(mon.get("transform", 0) or 0)
+    mon_w = mon["width"] / scale
+    mon_h = mon["height"] / scale
+    if transform % 2 == 1:
+        mon_w, mon_h = mon_h, mon_w
+
+    reserved = mon.get("reserved", [0, 0, 0, 0])
+    res_l, res_t, res_r, res_b = (reserved + [0, 0, 0, 0])[:4]
+
+    ux = int(round(mon.get("x", 0) + res_l))
+    uy = int(round(mon.get("y", 0) + res_t))
+    uw = int(round(mon_w - res_l - res_r))
+    uh = int(round(mon_h - res_t - res_b))
+
+    half_w = uw // 2
+    right_w = uw - half_w
+    w65 = int(round(uw * 0.65))
+    w35 = uw - w65
+    half_h = uh // 2
+    bot_h = uh - half_h
+
+    wx, wy = win.get("at", [0, 0])
+    ww, wh = win.get("size", [0, 0])
+    fs = int(win.get("fullscreen", 0) or 0)
+    is_floating = bool(win.get("floating", False))
+    is_stacked_max = (
+        has_max_tag(win)
+        or fs == 1
+        or (is_floating and approx(wx, ux, 14) and approx(wy, uy, 14) and approx(ww, uw, 18) and approx(wh, uh, 18))
+    )
+
+    zone = "other"
+    if is_stacked_max:
+        zone = "max"
+    elif approx(ww, half_w) and approx(wh, uh):
+        if approx(wx, ux):
+            zone = "left"
+        elif approx(wx, ux + half_w):
+            zone = "right"
+    elif approx(ww, half_w) and approx(wh, half_h):
+        if approx(wx, ux) and approx(wy, uy):
+            zone = "tl"
+        elif approx(wx, ux + half_w) and approx(wy, uy):
+            zone = "tr"
+        elif approx(wx, ux) and approx(wy, uy + half_h):
+            zone = "bl"
+        elif approx(wx, ux + half_w) and approx(wy, uy + half_h):
+            zone = "br"
+
+    def remember_mini_geom():
+        if not is_stacked_max and ww >= 260 and wh >= 180 and not (approx(ww, uw, 18) and approx(wh, uh, 18)):
+            geoms = load_geoms()
+            geoms[addr.lower()] = [int(wx), int(wy), int(ww), int(wh)]
+            # Keep store compact
+            if len(geoms) > 64:
+                for k in list(geoms.keys())[:-48]:
+                    geoms.pop(k, None)
+            save_geoms(geoms)
+
+    def place(x: int, y: int, w: int, h: int, maximized: bool = False):
+        if fs > 0:
+            dispatch(f'hl.dsp.window.fullscreen({{ mode = "maximized", action = "unset", {target} }})')
+        if not is_floating:
+            dispatch(f'hl.dsp.window.float({{ action = "on", {target} }})')
+        if maximized:
+            dispatch(f'hl.dsp.window.tag({{ tag = "+{MAX_TAG}", {target} }})')
+        else:
+            dispatch(f'hl.dsp.window.tag({{ tag = "-{MAX_TAG}", {target} }})')
+        dispatch(f'hl.dsp.window.resize({{ x = {w}, y = {h}, relative = false, {target} }})')
+        dispatch(f'hl.dsp.window.move({{ x = {x}, y = {y}, relative = false, {target} }})')
+        dispatch(f'hl.dsp.focus({{ {target} }})')
+        dispatch(f'hl.dsp.window.alter_zorder({{ mode = "top", {target} }})')
+
+    def do_max():
+        remember_mini_geom()
+        place(ux, uy, uw, uh, maximized=True)
+
+    def do_restore():
+        geoms = load_geoms()
+        saved = geoms.get(addr.lower())
+        if (
+            isinstance(saved, list)
+            and len(saved) == 4
+            and saved[2] >= 320
+            and saved[3] >= 220
+            and not (approx(saved[2], uw, 18) and approx(saved[3], uh, 18))
+        ):
+            rx = max(ux + 8, min(ux + uw - saved[2] - 8, int(saved[0])))
+            ry = max(uy + 8, min(uy + uh - saved[3] - 8, int(saved[1])))
+            place(rx, ry, int(saved[2]), int(saved[3]), maximized=False)
+        else:
+            cw = int(round(uw * 0.72))
+            ch = int(round(uh * 0.76))
+            place(ux + (uw - cw) // 2, uy + (uh - ch) // 2, cw, ch, maximized=False)
+
+    # Direct Snap Layout zone commands (from Hover Snap Picker & Top Navbar)
+    direct = {
+        "left50": (ux, uy, half_w, uh),
+        "right50": (ux + half_w, uy, right_w, uh),
+        "left65": (ux, uy, w65, uh),
+        "right35": (ux + w65, uy, w35, uh),
+        "left35": (ux, uy, w35, uh),
+        "right65": (ux + w35, uy, w65, uh),
+        "tl": (ux, uy, half_w, half_h),
+        "tr": (ux + half_w, uy, right_w, half_h),
+        "bl": (ux, uy + half_h, half_w, bot_h),
+        "br": (ux + half_w, uy + half_h, right_w, bot_h),
+        "col1": (ux, uy, uw // 3, uh),
+        "col2": (ux + uw // 3, uy, uw // 3, uh),
+        "col3": (ux + (uw // 3) * 2, uy, uw - (uw // 3) * 2, uh),
+    }
+
+    if action in direct:
+        remember_mini_geom()
+        place(*direct[action], maximized=False)
+        return
+    if action == "max":
+        do_max()
+        return
+    if action == "restore":
+        do_restore()
+        return
+    if action == "toggle-max":
+        if is_stacked_max:
+            do_restore()
+        else:
+            do_max()
+        return
+    if action == "center":
+        cw = int(round(uw * 0.72))
+        ch = int(round(uh * 0.76))
+        place(ux + (uw - cw) // 2, uy + (uh - ch) // 2, cw, ch, maximized=False)
+        return
+
+    # Directional Aero Snap (Super + Arrow keys)
+    if action == "left":
+        remember_mini_geom()
+        if zone == "tr":
+            place(ux, uy, half_w, half_h, maximized=False)
+        elif zone == "br":
+            place(ux, uy + half_h, half_w, bot_h, maximized=False)
+        else:
+            place(ux, uy, half_w, uh, maximized=False)
+    elif action == "right":
+        remember_mini_geom()
+        if zone == "tl":
+            place(ux + half_w, uy, right_w, half_h, maximized=False)
+        elif zone == "bl":
+            place(ux + half_w, uy + half_h, right_w, bot_h, maximized=False)
+        else:
+            place(ux + half_w, uy, right_w, uh, maximized=False)
+    elif action == "up":
+        if zone == "left":
+            place(ux, uy, half_w, half_h, maximized=False)
+        elif zone == "right":
+            place(ux + half_w, uy, right_w, half_h, maximized=False)
+        elif zone == "bl":
+            place(ux, uy, half_w, uh, maximized=False)
+        elif zone == "br":
+            place(ux + half_w, uy, right_w, uh, maximized=False)
+        else:
+            do_max()
+    elif action == "down":
+        if zone == "max":
+            do_restore()
+        elif zone == "left":
+            place(ux, uy + half_h, half_w, bot_h, maximized=False)
+        elif zone == "right":
+            place(ux + half_w, uy + half_h, right_w, bot_h, maximized=False)
+        elif zone == "tl":
+            place(ux, uy, half_w, uh, maximized=False)
+        elif zone == "tr":
+            place(ux + half_w, uy, right_w, uh, maximized=False)
+        else:
+            subprocess.run([os.path.expanduser("~/.local/bin/varx-window-minimize"), addr])
+
+
+if __name__ == "__main__":
+    main()

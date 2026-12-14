@@ -1,0 +1,63 @@
+#!/bin/bash
+# Minimize a window to Hyprland's special:minimized workspace AND save a fast
+# thumbnail snapshot beforehand so Windows 11 taskbar hover previews always
+# display the exact visual preview even while the window is minimized.
+
+set -euo pipefail
+
+PREVIEW_DIR="/tmp/varx-previews"
+mkdir -p "$PREVIEW_DIR"
+
+if [[ -n ${1:-} ]]; then
+  ADDRESS=$1
+  [[ $ADDRESS == 0x* ]] || ADDRESS="0x$ADDRESS"
+  WIN_JSON=$(hyprctl clients -j | jq -c --arg a "${ADDRESS,,}" 'first(.[] | select((.address | ascii_downcase) == $a)) // empty')
+else
+  WIN_JSON=$(hyprctl activewindow -j | jq -c 'if .address then . else empty end')
+fi
+
+[[ -n $WIN_JSON ]] || exit 0
+
+ADDRESS=$(jq -r '.address // ""' <<<"$WIN_JSON")
+WORKSPACE=$(jq -r '.workspace.id // ""' <<<"$WIN_JSON")
+[[ -n $ADDRESS && $WORKSPACE =~ ^[0-9]+$ ]] || exit 0
+
+# Capture a crisp downscaled JPEG thumbnail if the window is on the currently visible workspace
+ACTIVE_WS=$(hyprctl activeworkspace -j | jq -r '.id // -1' 2>/dev/null || echo "-1")
+if [[ $WORKSPACE == "$ACTIVE_WS" ]] && command -v grim >/dev/null 2>&1; then
+  GEOM=$(python3 - "$WIN_JSON" "$(hyprctl monitors -j 2>/dev/null || echo '[]')" <<'PY' 2>/dev/null || true
+import json, sys
+win = json.loads(sys.argv[1])
+mons = json.loads(sys.argv[2])
+mon = next((m for m in mons if m.get("id") == win.get("monitor")), None) or (mons[0] if mons else None)
+if not mon:
+    sys.exit(0)
+scale = float(mon.get("scale", 1.0) or 1.0)
+mx, my = int(round(mon.get("x", 0))), int(round(mon.get("y", 0)))
+mw, mh = int(round(mon["width"] / scale)), int(round(mon["height"] / scale))
+if int(mon.get("transform", 0) or 0) % 2 == 1:
+    mw, mh = mh, mw
+wx, wy = win.get("at", [0, 0])
+ww, wh = win.get("size", [0, 0])
+x1 = max(mx, int(round(wx)))
+y1 = max(my, int(round(wy)))
+x2 = min(mx + mw, int(round(wx + ww)))
+y2 = min(my + mh, int(round(wy + wh)))
+cw, ch = x2 - x1, y2 - y1
+if cw >= 48 and ch >= 48:
+    print(f"{x1},{y1} {cw}x{ch}")
+PY
+)
+  if [[ -n $GEOM ]]; then
+    OUT_FILE="$PREVIEW_DIR/${ADDRESS,,}.jpg"
+    TMP_FILE="$PREVIEW_DIR/.${ADDRESS,,}.tmp.jpg"
+    if grim -s 0.5 -t jpeg -q 82 -g "$GEOM" "$TMP_FILE" 2>/dev/null; then
+      mv -f "$TMP_FILE" "$OUT_FILE"
+    else
+      rm -f "$TMP_FILE"
+    fi
+  fi
+fi
+
+hyprctl dispatch "hl.dsp.window.move({ workspace = \"special:minimized\", follow = false, window = \"address:$ADDRESS\" })" >/dev/null
+hyprctl dispatch "hl.dsp.focus({ workspace = \"$WORKSPACE\" })" >/dev/null

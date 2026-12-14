@@ -1,0 +1,12 @@
+/* Hide redundant GTK/Firefox CSD window buttons (Close/Minimize/Maximize)
+   since window controls live cleanly in the glass Top Navbar. */
+.titlebar-buttonbox-container,
+.titlebar-buttonbox,
+.titlebar-spacer[type="pre-tabs"] {
+  display: none !important;
+  visibility: collapse !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}

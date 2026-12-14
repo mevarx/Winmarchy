@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Double-tap detector for minimizing mini-layout (non-maximized) windows to the taskbar.
+
+Bound to ALT + Left-Click (mouse:272) so normal text double-click inside browsers/editors
+and SUPER + Left-Drag window moving continue working untouched.
+"""
+
+import json
+import os
+import subprocess
+import time
+
+STATE_FILE = "/tmp/varx-mini-doubletap.json"
+MINIMIZE_BIN = os.path.expanduser("~/.local/bin/varx-window-minimize")
+DOUBLE_TAP_SEC = 0.45
+
+
+def hypr_json(cmd: str):
+    return json.loads(subprocess.check_output(["hyprctl", cmd, "-j"], text=True))
+
+
+def is_maximized(win: dict) -> bool:
+    if int(win.get("fullscreen", 0) or 0) > 0:
+        return True
+    for t in win.get("tags", []) or []:
+        if str(t).rstrip("*") == "varx-maximized":
+            return True
+    return False
+
+
+def main():
+    try:
+        win = hypr_json("activewindow")
+    except Exception:
+        return
+    addr = win.get("address")
+    if not addr:
+        return
+
+    # Only act when window is in mini / restored floating layout
+    if is_maximized(win):
+        return
+
+    now = time.monotonic()
+    prev = {}
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as f:
+            prev = json.load(f)
+    except Exception:
+        pass
+
+    if prev.get("address") == addr and (now - float(prev.get("time", 0))) <= DOUBLE_TAP_SEC:
+        try:
+            os.remove(STATE_FILE)
+        except Exception:
+            pass
+        subprocess.run([MINIMIZE_BIN, addr], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        try:
+            with open(STATE_FILE, "w", encoding="utf-8") as f:
+                json.dump({"address": addr, "time": now}, f)
+        except Exception:
+            pass
+
+
+if __name__ == "__main__":
+    main()

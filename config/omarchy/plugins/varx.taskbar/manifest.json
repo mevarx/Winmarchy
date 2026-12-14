@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "varx.taskbar",
+  "name": "Premium Windows Taskbar",
+  "version": "1.0.0",
+  "author": "varx",
+  "description": "Premium Windows-style bottom taskbar with Glass, Blurred, Clear, and Opaque modes, gradual auto-hide, lock toggle, smooth animations, and rich right-click menus",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Taskbar.qml"
+  }
+}
