@@ -144,14 +144,6 @@ PopupWindow {
   readonly property color moduleHoverFill: darkTheme ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.08)
   readonly property color moduleBorder: darkTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.09)
 
-  // Real-time screen-sized mipmapped wallpaper texture for optical Snell's Law refraction
-  WallpaperBackdrop {
-    id: ccWallpaper
-    wallpaperUrl: (ccWin.surfaceMode === "glass" && ccWin.taskbarRoot) ? ccWin.taskbarRoot.wallpaperUrl : ""
-    screenWidth: ccWin.screenW
-    screenHeight: ccWin.screenH
-  }
-
   // Authentic macOS Tahoe Toggle Tile Module
   component GlassTile: Rectangle {
     id: gt
@@ -348,18 +340,15 @@ PopupWindow {
       scale: ccWin.cardScale
       transform: Translate { y: ccWin.cardSlideY }
 
-      // Real Optical Snell's Law Liquid Glass Surface with Tahoe Corner-Light
+      // Translucent Apple Tahoe Liquid Glass Surface (blends live apps + wallpaper via Hyprland popup blur!)
       LiquidGlassSurface {
         anchors.fill: parent
         visible: ccWin.surfaceMode === "glass"
-        backdropSource: ccWallpaper.textureSource
-        backdropSize: Qt.size(ccWallpaper.screenWidth, ccWallpaper.screenHeight)
-        backdropOffset: Qt.point(ccWin.anchor.rect.x + 8, ccWin.anchor.rect.y + 8)
         cornerRadius: parent.radius
         tintColor: ccWin.bgBase
         accentColor: ccWin.accentColor
         tintAlpha: ccWin.taskbarRoot
-          ? Math.min(0.68, Math.max(0.32, ccWin.taskbarRoot.glassOpacity + 0.14))
+          ? Math.min(0.62, Math.max(0.32, ccWin.taskbarRoot.glassOpacity + 0.16))
           : 0.40
         refraction: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.65
         dispersion: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassDispersion : 0.48

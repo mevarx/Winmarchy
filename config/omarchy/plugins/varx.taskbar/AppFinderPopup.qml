@@ -109,17 +109,9 @@ PanelWindow {
   readonly property color fgColor: Commons.Color.popups.text
   readonly property color accentColor: Commons.Color.accent
   readonly property bool darkTheme: Util.luminance(bgBase) < 0.45
-  readonly property color surfaceColor: (surfaceMode === "glass" && finderBackdrop.ready)
+  readonly property color surfaceColor: surfaceMode === "glass"
     ? "transparent"
-    : Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : (surfaceMode === "glass" ? 0.80 : 0.90))
-
-  // Screen-sized mipmapped wallpaper texture for optical Snell's Law glass refraction
-  WallpaperBackdrop {
-    id: finderBackdrop
-    wallpaperUrl: (finderWin.surfaceMode === "glass" && finderWin.taskbarRoot) ? finderWin.taskbarRoot.wallpaperUrl : ""
-    screenWidth: finderWin.width
-    screenHeight: finderWin.height
-  }
+    : Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : (surfaceMode === "clear" ? 0.50 : 0.76))
 
   readonly property var categories: [
     { key: "all", label: "All Apps" },
@@ -252,17 +244,14 @@ PanelWindow {
         acceptedButtons: Qt.AllButtons
       }
 
-      // Real optical Snell's Law Liquid Glass surface
+      // Translucent Apple Tahoe Liquid Glass surface (blends live apps + wallpaper via Hyprland blur!)
       LiquidGlassSurface {
         anchors.fill: parent
         visible: finderWin.surfaceMode === "glass"
-        backdropSource: finderBackdrop.textureSource
-        backdropSize: Qt.size(finderBackdrop.width, finderBackdrop.height)
-        backdropOffset: Qt.point(card.x, card.y)
         cornerRadius: parent.radius
         tintColor: finderWin.bgBase
         accentColor: finderWin.accentColor
-        tintAlpha: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassOpacity : 0.26
+        tintAlpha: Math.max(0.30, Math.min(0.58, (finderWin.taskbarRoot ? finderWin.taskbarRoot.glassOpacity : 0.22) + 0.16))
         refraction: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassRefraction : 0.48
         glowWeight: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassGlow : 0.26
         noiseAmount: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassNoise : 0.030

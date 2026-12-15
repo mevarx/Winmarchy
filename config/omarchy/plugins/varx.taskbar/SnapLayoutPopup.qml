@@ -87,16 +87,6 @@ PopupWindow {
     return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.88)
   }
 
-  // Real-time screen-sized mipmapped wallpaper texture for optical Snell's Law refraction
-  WallpaperBackdrop {
-    id: snapWallpaper
-    wallpaperUrl: (snapWin.surfaceMode === "glass" && snapWin.resolvedTaskbarRoot)
-      ? snapWin.resolvedTaskbarRoot.wallpaperUrl
-      : ""
-    screenWidth: snapWin.screenW
-    screenHeight: snapWin.screenH
-  }
-
   component SnapZone: Rectangle {
     id: zRect
     property string zoneId: ""
@@ -164,19 +154,16 @@ PopupWindow {
       scale: snapWin.cardScale
       transform: Translate { y: snapWin.cardSlideY }
 
-      // Real Optical Snell's Law Liquid Glass Surface with Tahoe Corner-Light
+      // Translucent Apple Tahoe Liquid Glass Surface (blends live apps + wallpaper via Hyprland popup blur!)
       LiquidGlassSurface {
         anchors.fill: parent
         visible: snapWin.surfaceMode === "glass"
-        backdropSource: snapWallpaper.textureSource
-        backdropSize: Qt.size(snapWallpaper.screenWidth, snapWallpaper.screenHeight)
-        backdropOffset: Qt.point(snapWin.anchor.rect.x + 8, snapWin.anchor.rect.y + 8)
         cornerRadius: parent.radius
         tintColor: snapWin.bgBase
         accentColor: snapWin.accentColor
         tintAlpha: snapWin.resolvedTaskbarRoot
-          ? Math.min(0.66, Math.max(0.32, snapWin.resolvedTaskbarRoot.glassOpacity + 0.14))
-          : 0.40
+          ? Math.min(0.60, Math.max(0.30, snapWin.resolvedTaskbarRoot.glassOpacity + 0.14))
+          : 0.38
         refraction: snapWin.resolvedTaskbarRoot ? snapWin.resolvedTaskbarRoot.glassRefraction : 0.65
         dispersion: snapWin.resolvedTaskbarRoot ? snapWin.resolvedTaskbarRoot.glassDispersion : 0.48
         blurPx: snapWin.resolvedTaskbarRoot ? Math.max(4.5, snapWin.resolvedTaskbarRoot.glassBlur + 1.5) : 6.0

@@ -115,16 +115,6 @@ PopupWindow {
     return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.88)
   }
 
-  // Real-time screen-sized mipmapped wallpaper texture for optical Snell's Law refraction
-  WallpaperBackdrop {
-    id: previewWallpaper
-    wallpaperUrl: (previewWin.surfaceMode === "glass" && previewWin.taskbarRoot)
-      ? previewWin.taskbarRoot.wallpaperUrl
-      : ""
-    screenWidth: previewWin.screenW
-    screenHeight: previewWin.screenH
-  }
-
   Item {
     anchors.fill: parent
     HoverHandler { id: popupHover }
@@ -143,22 +133,16 @@ PopupWindow {
       scale: previewWin.cardScale
       transform: Translate { y: previewWin.cardSlideY }
 
-      // Real Optical Snell's Law Liquid Glass Surface with Tahoe Corner-Light
+      // Translucent Apple Tahoe Liquid Glass Surface (blends live apps + wallpaper via Hyprland popup blur!)
       LiquidGlassSurface {
         anchors.fill: parent
         visible: previewWin.surfaceMode === "glass"
-        backdropSource: previewWallpaper.textureSource
-        backdropSize: Qt.size(previewWallpaper.screenWidth, previewWallpaper.screenHeight)
-        backdropOffset: Qt.point(
-          previewWin.anchor.rect.x + 8,
-          (previewWin.screenH - (previewWin.anchorWindow ? previewWin.anchorWindow.height : 0)) + previewWin.anchor.rect.y + 8
-        )
         cornerRadius: parent.radius
         tintColor: previewWin.bgBase
         accentColor: previewWin.accentColor
         tintAlpha: previewWin.taskbarRoot
-          ? Math.min(0.66, Math.max(0.32, previewWin.taskbarRoot.glassOpacity + 0.14))
-          : 0.40
+          ? Math.min(0.60, Math.max(0.30, previewWin.taskbarRoot.glassOpacity + 0.14))
+          : 0.38
         refraction: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassRefraction : 0.65
         dispersion: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassDispersion : 0.48
         blurPx: previewWin.taskbarRoot ? Math.max(4.5, previewWin.taskbarRoot.glassBlur + 1.5) : 6.0

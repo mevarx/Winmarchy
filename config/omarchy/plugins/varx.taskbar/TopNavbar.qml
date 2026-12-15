@@ -413,20 +413,10 @@ PanelWindow {
       }
     }
 
-    WallpaperBackdrop {
-      id: topWallpaper
-      wallpaperUrl: (topWin.surfaceMode === "glass" && topWin.taskbarRoot) ? topWin.taskbarRoot.wallpaperUrl : ""
-      screenWidth: topWin.screen ? topWin.screen.width : 1280
-      screenHeight: topWin.screen ? topWin.screen.height : 720
-    }
-
-    // Real-time True Optical Liquid Glass Snell's Law Refraction Shader (Glass mode)
+    // Real-time Translucent Apple Tahoe Liquid Glass Shader (blends live apps + wallpaper via Hyprland 4-pass blur!)
     LiquidGlassSurface {
       anchors.fill: parent
       visible: topWin.surfaceMode === "glass"
-      backdropSource: topWallpaper.textureSource
-      backdropSize: Qt.size(topWallpaper.screenWidth, topWallpaper.screenHeight)
-      backdropOffset: Qt.point(topBarSurface.x, topBarSurface.y)
       cornerRadius: parent.radius
       tintColor: topWin.bgBase
       accentColor: topWin.accentColor
@@ -1142,13 +1132,21 @@ PanelWindow {
     }
   }
 
-  // ------------------------------------------------------------------ TELEMETRY DASHBOARD POPUP (RowLayout + Smooth Bézier Sparkline!)
+  // ------------------------------------------------------------------ TELEMETRY DASHBOARD POPUP (Apple Tahoe Glass + Spring Motion + Live KPI Cards!)
   PopupWindow {
     id: metricsPopup
-    visible: topWin.metricsOpen
+    property real cardOpacity: topWin.metricsOpen ? 1.0 : 0.0
+    property real cardScale: topWin.metricsOpen ? 1.0 : 0.94
+    property real cardSlideY: topWin.metricsOpen ? 0 : -10
+
+    Behavior on cardOpacity { NumberAnimation { duration: Style.duration(topWin.metricsOpen ? 185 : 125); easing.type: Easing.OutCubic } }
+    Behavior on cardScale { NumberAnimation { duration: Style.duration(topWin.metricsOpen ? 210 : 125); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+    Behavior on cardSlideY { NumberAnimation { duration: Style.duration(topWin.metricsOpen ? 210 : 125); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+
+    visible: topWin.metricsOpen || cardOpacity > 0.01
     color: "transparent"
-    implicitWidth: 396
-    implicitHeight: Math.ceil(metricsCard.implicitHeight) + 16
+    implicitWidth: 404
+    implicitHeight: Math.ceil(metricsCard.implicitHeight) + 18
 
     anchor {
       window: topWin
@@ -1176,19 +1174,50 @@ PanelWindow {
       Rectangle {
         id: metricsCard
         anchors.centerIn: parent
-        width: 380
+        width: 388
         implicitHeight: metricsCol.implicitHeight + 28
-        radius: 16
-        color: topWin.popupSurface
+        radius: 18
+        color: topWin.surfaceMode === "glass" ? "transparent" : topWin.popupSurface
         border.width: 1
         border.color: topWin.glassPillBorder
+        opacity: metricsPopup.cardOpacity
+        scale: metricsPopup.cardScale
+        transform: Translate { y: metricsPopup.cardSlideY }
+
+        // Crisp 1px outer separation hairline
+        Rectangle {
+          z: -1
+          anchors.fill: parent
+          anchors.margins: -1
+          radius: parent.radius + 1
+          color: "transparent"
+          border.width: 1
+          border.color: topWin.darkTheme ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.12)
+        }
+
+        // Translucent Apple Tahoe Liquid Glass shader (blends live apps + wallpaper via Hyprland popup blur!)
+        LiquidGlassSurface {
+          anchors.fill: parent
+          visible: topWin.surfaceMode === "glass"
+          cornerRadius: parent.radius
+          tintColor: Commons.Color.popups.background
+          accentColor: topWin.accentColor
+          tintAlpha: Math.max(0.32, Math.min(0.60, (topWin.taskbarRoot ? topWin.taskbarRoot.glassOpacity : 0.22) + 0.18))
+          refraction: topWin.taskbarRoot ? topWin.taskbarRoot.glassRefraction : 0.65
+          dispersion: topWin.taskbarRoot ? topWin.taskbarRoot.glassDispersion : 0.48
+          blurPx: topWin.taskbarRoot ? topWin.taskbarRoot.glassBlur : 4.5
+          glowWeight: topWin.taskbarRoot ? topWin.taskbarRoot.glassGlow : 0.32
+          noiseAmount: topWin.taskbarRoot ? topWin.taskbarRoot.glassNoise : 0.025
+          squirclePower: topWin.taskbarRoot ? topWin.taskbarRoot.glassPower : 3.2
+          cornerLight: topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.65
+        }
 
         Rectangle {
           anchors.top: parent.top
           anchors.left: parent.left
           anchors.right: parent.right
-          anchors.leftMargin: 18
-          anchors.rightMargin: 18
+          anchors.leftMargin: 20
+          anchors.rightMargin: 20
           height: 1
           color: topWin.specularRim
         }
@@ -1199,7 +1228,7 @@ PanelWindow {
           anchors.right: parent.right
           anchors.top: parent.top
           anchors.margins: 14
-          spacing: 12
+          spacing: 11
 
           // Header
           RowLayout {
@@ -1207,19 +1236,121 @@ PanelWindow {
             Text {
               textFormat: Text.PlainText
               text: "SYSTEM TELEMETRY"
-              color: Util.alpha(topWin.fgColor, 0.56)
+              color: Util.alpha(topWin.fgColor, 0.58)
               font.family: Style.font.family
               font.pixelSize: Style.font.caption - 1
               font.bold: true
               font.letterSpacing: 1.0
             }
             Item { Layout.fillWidth: true }
-            Text {
-              textFormat: Text.PlainText
-              text: "Up " + (topWin.metrics ? topWin.metrics.uptimeText : "0m")
-              color: Util.alpha(topWin.fgColor, 0.65)
-              font.family: Style.font.family
-              font.pixelSize: Style.font.caption - 1
+            Rectangle {
+              height: 18
+              width: upLbl.implicitWidth + 12
+              radius: 9
+              color: Util.alpha(topWin.fgColor, 0.08)
+              Text {
+                id: upLbl
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "Up " + (topWin.metrics ? topWin.metrics.uptimeText : "0m")
+                color: Util.alpha(topWin.fgColor, 0.72)
+                font.family: Style.font.family
+                font.pixelSize: 9
+                font.weight: Font.Medium
+              }
+            }
+          }
+
+          // 3-Column Apple Tahoe Live KPI Tiles (CPU / RAM / TEMP)
+          RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            // CPU KPI
+            Rectangle {
+              Layout.fillWidth: true
+              Layout.preferredHeight: 54
+              radius: 12
+              color: Util.alpha(topWin.fgColor, 0.06)
+              border.width: 1
+              border.color: Util.alpha(topWin.accentColor, 0.24)
+              ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 9
+                spacing: 4
+                RowLayout {
+                  Layout.fillWidth: true
+                  Text { textFormat: Text.PlainText; text: "CPU"; color: Util.alpha(topWin.fgColor, 0.56); font.family: Style.font.family; font.pixelSize: 9; font.bold: true }
+                  Item { Layout.fillWidth: true }
+                  Text { textFormat: Text.PlainText; text: (topWin.metrics ? topWin.metrics.cpuPercent : 0) + "%"; color: topWin.accentColor; font.family: Style.font.family; font.pixelSize: 13; font.bold: true }
+                }
+                Rectangle {
+                  Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Util.alpha(topWin.fgColor, 0.12)
+                  Rectangle {
+                    height: parent.height; radius: 2; color: topWin.accentColor
+                    width: Math.max(4, parent.width * ((topWin.metrics ? topWin.metrics.cpuPercent : 0) / 100.0))
+                    Behavior on width { NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic } }
+                  }
+                }
+              }
+            }
+
+            // RAM KPI
+            Rectangle {
+              Layout.fillWidth: true
+              Layout.preferredHeight: 54
+              radius: 12
+              color: Util.alpha(topWin.fgColor, 0.06)
+              border.width: 1
+              border.color: Util.alpha("#34D399", 0.24)
+              ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 9
+                spacing: 4
+                RowLayout {
+                  Layout.fillWidth: true
+                  Text { textFormat: Text.PlainText; text: "RAM"; color: Util.alpha(topWin.fgColor, 0.56); font.family: Style.font.family; font.pixelSize: 9; font.bold: true }
+                  Item { Layout.fillWidth: true }
+                  Text { textFormat: Text.PlainText; text: (topWin.metrics ? topWin.metrics.ramPercent : 0) + "%"; color: "#34D399"; font.family: Style.font.family; font.pixelSize: 13; font.bold: true }
+                }
+                Rectangle {
+                  Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Util.alpha(topWin.fgColor, 0.12)
+                  Rectangle {
+                    height: parent.height; radius: 2; color: "#34D399"
+                    width: Math.max(4, parent.width * ((topWin.metrics ? topWin.metrics.ramPercent : 0) / 100.0))
+                    Behavior on width { NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic } }
+                  }
+                }
+              }
+            }
+
+            // TEMP KPI
+            Rectangle {
+              Layout.fillWidth: true
+              Layout.preferredHeight: 54
+              radius: 12
+              color: Util.alpha(topWin.fgColor, 0.06)
+              border.width: 1
+              border.color: Util.alpha("#FBBF24", 0.24)
+              ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 9
+                spacing: 4
+                RowLayout {
+                  Layout.fillWidth: true
+                  Text { textFormat: Text.PlainText; text: "TEMP"; color: Util.alpha(topWin.fgColor, 0.56); font.family: Style.font.family; font.pixelSize: 9; font.bold: true }
+                  Item { Layout.fillWidth: true }
+                  Text { textFormat: Text.PlainText; text: (topWin.metrics && topWin.metrics.tempCelsius > 0 ? topWin.metrics.tempCelsius + "°" : "--"); color: "#FBBF24"; font.family: Style.font.family; font.pixelSize: 13; font.bold: true }
+                }
+                Rectangle {
+                  Layout.fillWidth: true; Layout.preferredHeight: 4; radius: 2; color: Util.alpha(topWin.fgColor, 0.12)
+                  Rectangle {
+                    height: parent.height; radius: 2; color: (topWin.metrics && topWin.metrics.tempCelsius > 80) ? topWin.urgentColor : "#FBBF24"
+                    width: Math.max(4, parent.width * Math.min(1.0, (topWin.metrics ? topWin.metrics.tempCelsius : 0) / 100.0))
+                    Behavior on width { NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic } }
+                  }
+                }
+              }
             }
           }
 

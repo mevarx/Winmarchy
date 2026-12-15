@@ -1,7 +1,7 @@
 import QtQuick
 
-// Zero-overhead screen-sized mipmapped wallpaper texture for real Snell's Law
-// Liquid Glass pixel refraction in DesktopLayer, Taskbar, and TopNavbar.
+// Lightweight half-resolution mipmapped wallpaper texture for zero-lag real Snell's Law
+// Liquid Glass pixel refraction (4x less VRAM & GPU bandwidth, identical optical blur!).
 Item {
   id: wb
 
@@ -11,14 +11,16 @@ Item {
   readonly property bool ready: wpImg.status === Image.Ready && wallpaperUrl !== ""
   readonly property var textureSource: ready ? wpTex : null
 
-  width: Math.max(1, screenWidth)
-  height: Math.max(1, screenHeight)
+  width: Math.max(1, Math.round(screenWidth * 0.5))
+  height: Math.max(1, Math.round(screenHeight * 0.5))
   visible: false
 
   Image {
     id: wpImg
     anchors.fill: parent
     source: wb.wallpaperUrl
+    sourceSize.width: Math.max(1, Math.round(wb.screenWidth * 0.5))
+    sourceSize.height: Math.max(1, Math.round(wb.screenHeight * 0.5))
     fillMode: Image.PreserveAspectCrop
     asynchronous: true
     cache: false

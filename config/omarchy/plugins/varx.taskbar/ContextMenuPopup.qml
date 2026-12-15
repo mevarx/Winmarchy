@@ -109,19 +109,11 @@ PopupWindow {
   readonly property color fgColor: Commons.Color.popups.text
   readonly property color accentColor: Commons.Color.accent
   readonly property bool darkTheme: Util.luminance(bgBase) < 0.45
-  readonly property color surfaceColor: (surfaceMode === "glass" && menuBackdrop.ready)
+  readonly property color surfaceColor: surfaceMode === "glass"
     ? "transparent"
-    : Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : (surfaceMode === "glass" ? 0.80 : 0.88))
+    : Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : (surfaceMode === "clear" ? 0.48 : 0.72))
   readonly property color rimColor: darkTheme ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.55)
   readonly property color highlightColor: darkTheme ? Qt.rgba(1, 1, 1, 0.32) : Qt.rgba(1, 1, 1, 0.72)
-
-  // Screen-sized mipmapped wallpaper texture for real Snell's Law refraction
-  WallpaperBackdrop {
-    id: menuBackdrop
-    wallpaperUrl: (menuWin.surfaceMode === "glass" && menuWin.taskbarRoot) ? menuWin.taskbarRoot.wallpaperUrl : ""
-    screenWidth: menuWin.screenW
-    screenHeight: menuWin.screenH
-  }
 
   Item {
     anchors.fill: parent
@@ -152,17 +144,14 @@ PopupWindow {
         border.color: menuWin.darkTheme ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.12)
       }
 
-      // Real optical Snell's Law Liquid Glass surface
+      // Real translucent Apple Tahoe Liquid Glass surface (blends live apps + wallpaper via Hyprland popup blur!)
       LiquidGlassSurface {
         anchors.fill: parent
         visible: menuWin.surfaceMode === "glass"
-        backdropSource: menuBackdrop.textureSource
-        backdropSize: Qt.size(menuBackdrop.width, menuBackdrop.height)
-        backdropOffset: Qt.point(menuWin.backdropScreenX, menuWin.backdropScreenY)
         cornerRadius: parent.radius
         tintColor: menuWin.bgBase
         accentColor: menuWin.accentColor
-        tintAlpha: menuWin.taskbarRoot ? menuWin.taskbarRoot.glassOpacity : 0.26
+        tintAlpha: Math.max(0.28, Math.min(0.56, (menuWin.taskbarRoot ? menuWin.taskbarRoot.glassOpacity : 0.22) + 0.14))
         refraction: menuWin.taskbarRoot ? menuWin.taskbarRoot.glassRefraction : 0.55
         glowWeight: menuWin.taskbarRoot ? menuWin.taskbarRoot.glassGlow : 0.28
         noiseAmount: menuWin.taskbarRoot ? menuWin.taskbarRoot.glassNoise : 0.028

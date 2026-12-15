@@ -902,20 +902,10 @@ Item {
             }
           }
 
-          WallpaperBackdrop {
-            id: barWallpaper
-            wallpaperUrl: root.surfaceMode === "glass" ? root.wallpaperUrl : ""
-            screenWidth: barWindow.screen ? barWindow.screen.width : 1280
-            screenHeight: barWindow.screen ? barWindow.screen.height : 720
-          }
-
-          // Real-time True Optical Liquid Glass Snell's Law Refraction Shader (Glass mode)
+          // Real-time Translucent Apple Tahoe Liquid Glass Shader (blends live apps + wallpaper via Hyprland 4-pass blur!)
           LiquidGlassSurface {
             anchors.fill: parent
             visible: root.surfaceMode === "glass"
-            backdropSource: barWallpaper.textureSource
-            backdropSize: Qt.size(barWallpaper.screenWidth, barWallpaper.screenHeight)
-            backdropOffset: Qt.point(barFrame.x, (barWindow.screen ? barWindow.screen.height : 720) - barWindow.height + barFrame.y)
             cornerRadius: parent.radius
             tintColor: root.background
             accentColor: root.accent
