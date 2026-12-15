@@ -7,7 +7,7 @@ import Quickshell.Services.Pipewire
 import qs.Commons
 import qs.Commons as Commons
 
-// Unified Apple Liquid Glass × Windows 11 Pro Control Center Flyout.
+// Authentic Apple macOS Tahoe Control Center Flyout with Real Optical Liquid Glass.
 PopupWindow {
   id: ccWin
 
@@ -18,10 +18,27 @@ PopupWindow {
   property bool open: false
   property string surfaceMode: "glass"
 
+  // Collapsible Liquid Glass Studio (expanded by default in glass mode, 1-click toggle)
+  property bool studioExpanded: true
+
+  Component.onCompleted: {
+    studioExpanded = (surfaceMode === "glass")
+  }
+  onSurfaceModeChanged: {
+    if (surfaceMode === "glass") studioExpanded = true
+  }
+
   signal dismissed()
 
   property bool nightLightOn: false
   property bool stayAwakeOn: false
+
+  readonly property real screenW: (anchorWindow && anchorWindow.screen)
+    ? anchorWindow.screen.width
+    : (anchorWindow ? anchorWindow.width : 1280)
+  readonly property real screenH: (anchorWindow && anchorWindow.screen)
+    ? anchorWindow.screen.height
+    : 720
 
   function refreshStatus() {
     if (!statusProc.running) statusProc.running = true
@@ -81,7 +98,7 @@ PopupWindow {
 
   visible: open || cardOpacity > 0.01
   color: "transparent"
-  implicitWidth: 344
+  implicitWidth: 348
   implicitHeight: Math.ceil(ccCard.implicitHeight) + 16
 
   anchor {
@@ -92,8 +109,8 @@ PopupWindow {
     onAnchoring: {
       if (!ccWin.anchorWindow) return
       var w = ccWin.implicitWidth
-      var screenW = ccWin.anchorWindow.width
-      var x = Math.max(8, Math.min(screenW - w - 10, Math.round(ccWin.anchorX - w + 40)))
+      var sw = ccWin.anchorWindow.width
+      var x = Math.max(8, Math.min(sw - w - 10, Math.round(ccWin.anchorX - w + 40)))
       ccWin.anchor.rect.x = x
       ccWin.anchor.rect.y = Math.round(ccWin.anchorY)
     }
@@ -117,8 +134,25 @@ PopupWindow {
   readonly property color fgColor: Commons.Color.popups.text
   readonly property color accentColor: Commons.Color.accent
   readonly property bool darkTheme: Util.luminance(bgBase) < 0.45
-  readonly property color surfaceColor: Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : 0.90)
+  readonly property color surfaceColor: {
+    if (surfaceMode === "glass") return "transparent"
+    if (surfaceMode === "opaque") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.98)
+    if (surfaceMode === "clear") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.72)
+    return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.88)
+  }
+  readonly property color moduleFill: darkTheme ? Qt.rgba(1, 1, 1, 0.065) : Qt.rgba(0, 0, 0, 0.045)
+  readonly property color moduleHoverFill: darkTheme ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.08)
+  readonly property color moduleBorder: darkTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.09)
 
+  // Real-time screen-sized mipmapped wallpaper texture for optical Snell's Law refraction
+  WallpaperBackdrop {
+    id: ccWallpaper
+    wallpaperUrl: (ccWin.surfaceMode === "glass" && ccWin.taskbarRoot) ? ccWin.taskbarRoot.wallpaperUrl : ""
+    screenWidth: ccWin.screenW
+    screenHeight: ccWin.screenH
+  }
+
+  // Authentic macOS Tahoe Toggle Tile Module
   component GlassTile: Rectangle {
     id: gt
     property string icon: ""
@@ -128,14 +162,19 @@ PopupWindow {
     signal clicked()
 
     Layout.fillWidth: true
-    Layout.preferredHeight: 54
-    radius: 12
+    Layout.preferredHeight: 56
+    radius: 14
     color: gt.active
-      ? Util.alpha(ccWin.accentColor, 0.24)
-      : (gtMouse.containsMouse ? Util.alpha(ccWin.fgColor, 0.11) : Util.alpha(ccWin.fgColor, 0.06))
+      ? Util.alpha(ccWin.accentColor, ccWin.darkTheme ? 0.24 : 0.18)
+      : (gtMouse.containsMouse ? ccWin.moduleHoverFill : ccWin.moduleFill)
     border.width: 1
-    border.color: gt.active ? Util.alpha(ccWin.accentColor, 0.50) : Util.alpha(ccWin.fgColor, 0.10)
+    border.color: gt.active
+      ? Util.alpha(ccWin.accentColor, 0.48)
+      : ccWin.moduleBorder
+    scale: gtMouse.pressed ? 0.975 : 1.0
     Behavior on color { ColorAnimation { duration: Style.duration(140) } }
+    Behavior on border.color { ColorAnimation { duration: Style.duration(140) } }
+    Behavior on scale { NumberAnimation { duration: Style.duration(100); easing.type: Easing.OutCubic } }
 
     RowLayout {
       anchors.fill: parent
@@ -144,10 +183,13 @@ PopupWindow {
       spacing: 9
 
       Rectangle {
-        Layout.preferredWidth: 30
-        Layout.preferredHeight: 30
-        radius: 15
-        color: gt.active ? ccWin.accentColor : Util.alpha(ccWin.fgColor, 0.12)
+        Layout.preferredWidth: 32
+        Layout.preferredHeight: 32
+        radius: 16
+        color: gt.active
+          ? ccWin.accentColor
+          : (ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08))
+        Behavior on color { ColorAnimation { duration: Style.duration(140) } }
 
         Text {
           anchors.centerIn: parent
@@ -170,14 +212,14 @@ PopupWindow {
           color: ccWin.fgColor
           font.family: Style.font.family
           font.pixelSize: 11
-          font.bold: true
+          font.weight: Font.DemiBold
         }
         Text {
           Layout.fillWidth: true
           elide: Text.ElideRight
           textFormat: Text.PlainText
           text: gt.subtitle
-          color: Util.alpha(ccWin.fgColor, 0.62)
+          color: gt.active ? Util.alpha(ccWin.fgColor, 0.78) : Util.alpha(ccWin.fgColor, 0.56)
           font.family: Style.font.family
           font.pixelSize: 9
         }
@@ -193,13 +235,15 @@ PopupWindow {
     }
   }
 
-  component GlassSlider: RowLayout {
+  // Authentic macOS Tahoe Mini Capsule Slider for Liquid Glass Studio
+  component GlassCapsuleSlider: RowLayout {
     id: gs
     property string label: ""
     property real value: 0.5
     property real minVal: 0.0
     property real maxVal: 1.0
     property string valueText: Math.round(value * 100) + "%"
+    readonly property real normRatio: Math.max(0, Math.min(1, (gs.value - gs.minVal) / Math.max(0.0001, gs.maxVal - gs.minVal)))
     signal adjusted(real nextValue)
 
     Layout.fillWidth: true
@@ -207,11 +251,13 @@ PopupWindow {
 
     Text {
       Layout.preferredWidth: 74
+      elide: Text.ElideRight
       textFormat: Text.PlainText
       text: gs.label
-      color: Util.alpha(ccWin.fgColor, 0.78)
+      color: Util.alpha(ccWin.fgColor, 0.80)
       font.family: Style.font.family
       font.pixelSize: 10
+      font.weight: Font.Medium
     }
 
     Item {
@@ -219,23 +265,47 @@ PopupWindow {
       Layout.fillWidth: true
       Layout.preferredHeight: 18
 
+      // Rounded pill capsule track
       Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 4
-        radius: 2
-        color: Util.alpha(ccWin.fgColor, 0.14)
+        height: 12
+        radius: 6
+        color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.09)
+        border.width: 1
+        border.color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
+        clip: true
 
+        // Filled Tahoe pill bar
         Rectangle {
-          height: parent.height
-          radius: 2
-          width: Math.max(4, parent.width * Math.max(0, Math.min(1, (gs.value - gs.minVal) / Math.max(0.0001, gs.maxVal - gs.minVal))))
-          color: ccWin.accentColor
+          anchors.left: parent.left
+          anchors.top: parent.top
+          anchors.bottom: parent.bottom
+          width: Math.max(height, parent.width * gs.normRatio)
+          radius: height / 2
+          color: gsMouse.containsMouse || gsMouse.pressed
+            ? Util.mix(ccWin.accentColor, "#ffffff", 0.12)
+            : ccWin.accentColor
+          Behavior on color { ColorAnimation { duration: Style.duration(110) } }
+
+          // Subtle Tahoe circular thumb cap inside leading edge of capsule
+          Rectangle {
+            anchors.right: parent.right
+            anchors.rightMargin: 2
+            anchors.verticalCenter: parent.verticalCenter
+            width: 8
+            height: 8
+            radius: 4
+            color: Qt.rgba(1, 1, 1, 0.92)
+            opacity: gs.normRatio > 0.04 ? 0.95 : 0.65
+          }
         }
       }
 
       MouseArea {
+        id: gsMouse
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         function emitAt(mx) {
           var ratio = Math.max(0, Math.min(1, mx / Math.max(1, gsTrack.width)))
@@ -247,11 +317,11 @@ PopupWindow {
     }
 
     Text {
-      Layout.preferredWidth: 32
+      Layout.preferredWidth: 34
       horizontalAlignment: Text.AlignRight
       textFormat: Text.PlainText
       text: gs.valueText
-      color: Util.alpha(ccWin.fgColor, 0.85)
+      color: Util.alpha(ccWin.fgColor, 0.84)
       font.family: Style.font.family
       font.pixelSize: 9
       font.bold: true
@@ -266,50 +336,71 @@ PopupWindow {
     Rectangle {
       id: ccCard
       anchors.centerIn: parent
-      width: 328
+      width: 332
       implicitHeight: ccCol.implicitHeight + 28
       radius: 18
       color: ccWin.surfaceColor
       border.width: 1
-      border.color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.14)
+      border.color: ccWin.darkTheme
+        ? Qt.rgba(1, 1, 1, ccWin.surfaceMode === "glass" ? 0.24 : 0.18)
+        : Qt.rgba(0, 0, 0, 0.14)
       opacity: ccWin.cardOpacity
       scale: ccWin.cardScale
       transform: Translate { y: ccWin.cardSlideY }
 
-      // MacShell Tahoe Corner-Light Liquid Glass shader on Control Center card itself!
+      // Real Optical Snell's Law Liquid Glass Surface with Tahoe Corner-Light
       LiquidGlassSurface {
         anchors.fill: parent
         visible: ccWin.surfaceMode === "glass"
+        backdropSource: ccWallpaper.textureSource
+        backdropSize: Qt.size(ccWallpaper.screenWidth, ccWallpaper.screenHeight)
+        backdropOffset: Qt.point(ccWin.anchor.rect.x + 8, ccWin.anchor.rect.y + 8)
         cornerRadius: parent.radius
         tintColor: ccWin.bgBase
         accentColor: ccWin.accentColor
-        tintAlpha: Math.max(0.78, ccWin.taskbarRoot ? ccWin.taskbarRoot.glassOpacity + 0.52 : 0.80)
-        refraction: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.50
-        glowWeight: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.28
-        noiseAmount: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassNoise : 0.030
+        tintAlpha: ccWin.taskbarRoot
+          ? Math.min(0.68, Math.max(0.32, ccWin.taskbarRoot.glassOpacity + 0.14))
+          : 0.40
+        refraction: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.65
+        dispersion: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassDispersion : 0.48
+        blurPx: ccWin.taskbarRoot ? Math.max(4.5, ccWin.taskbarRoot.glassBlur + 1.5) : 6.0
+        glowWeight: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.32
+        noiseAmount: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassNoise : 0.025
         squirclePower: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassPower : 3.2
-        cornerLight: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassCornerLight : 0.55
+        cornerLight: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassCornerLight : 0.65
       }
 
+      // Non-glass fallback refraction sheen
       Rectangle {
         anchors.fill: parent
         radius: parent.radius
         visible: ccWin.surfaceMode !== "opaque" && ccWin.surfaceMode !== "glass"
         gradient: Gradient {
-          GradientStop { position: 0.0; color: ccWin.darkTheme ? Util.alpha(Util.mix("#ffffff", ccWin.accentColor, 0.16), 0.15) : Qt.rgba(1, 1, 1, 0.36) }
+          GradientStop { position: 0.0; color: ccWin.darkTheme ? Util.alpha(Util.mix("#ffffff", ccWin.accentColor, 0.16), 0.14) : Qt.rgba(1, 1, 1, 0.36) }
           GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.02) }
           GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.07) }
         }
       }
 
+      // Subtle Tahoe outer separation inner hairline
+      Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, parent.radius - 1)
+        color: "transparent"
+        border.width: 1
+        border.color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.38)
+      }
+
+      // Specular top rim highlight
       Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 20
-        anchors.rightMargin: 20
+        anchors.leftMargin: 22
+        anchors.rightMargin: 22
         height: 1
-        color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(1, 1, 1, 0.65)
+        color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.32) : Qt.rgba(1, 1, 1, 0.72)
       }
 
       ColumnLayout {
@@ -318,14 +409,15 @@ PopupWindow {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.margins: 14
-        spacing: 12
+        spacing: 11
 
+        // Header Row
         RowLayout {
           Layout.fillWidth: true
           Text {
             textFormat: Text.PlainText
             text: "CONTROL CENTER"
-            color: Util.alpha(ccWin.fgColor, 0.56)
+            color: Util.alpha(ccWin.fgColor, 0.58)
             font.family: Style.font.family
             font.pixelSize: 9
             font.bold: true
@@ -341,7 +433,7 @@ PopupWindow {
           }
         }
 
-        // 2x2 Interactive Glass Feature Tiles
+        // 2x2 Interactive Tahoe Feature Tiles
         GridLayout {
           Layout.fillWidth: true
           columns: 2
@@ -389,102 +481,174 @@ PopupWindow {
           }
         }
 
-        // Live Volume Slider Card
+        // Authentic macOS Tahoe Sound Module (28px Pill-Capsule Slider)
         Rectangle {
           Layout.fillWidth: true
-          Layout.preferredHeight: 46
-          radius: 12
-          color: Util.alpha(ccWin.fgColor, 0.06)
+          implicitHeight: volCol.implicitHeight + 18
+          radius: 14
+          color: ccWin.moduleFill
           border.width: 1
-          border.color: Util.alpha(ccWin.fgColor, 0.10)
+          border.color: ccWin.moduleBorder
 
-          RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
-            spacing: 10
+          ColumnLayout {
+            id: volCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 9
+            spacing: 7
 
-            Text {
-              textFormat: Text.PlainText
-              text: ccWin.sinkMuted ? "\u{F0581}" : "\u{F057E}"
-              color: ccWin.sinkMuted ? Commons.Color.urgent : ccWin.accentColor
-              font.family: Style.font.family
-              font.pixelSize: 16
-              MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: if (ccWin.sink && ccWin.sink.audio) ccWin.sink.audio.muted = !ccWin.sink.audio.muted
+            RowLayout {
+              Layout.fillWidth: true
+              Text {
+                textFormat: Text.PlainText
+                text: "Sound"
+                color: Util.alpha(ccWin.fgColor, 0.88)
+                font.family: Style.font.family
+                font.pixelSize: 10
+                font.weight: Font.DemiBold
+              }
+              Item { Layout.fillWidth: true }
+              Text {
+                textFormat: Text.PlainText
+                text: ccWin.sinkMuted ? "Muted" : (Math.round(ccWin.sinkVolume * 100) + "%")
+                color: ccWin.sinkMuted ? Commons.Color.urgent : Util.alpha(ccWin.fgColor, 0.68)
+                font.family: Style.font.family
+                font.pixelSize: 10
+                font.bold: true
               }
             }
 
-            // Interactive Slider Track
+            // Thick 28px macOS Tahoe Pill-Capsule Track
             Item {
               id: volTrack
               Layout.fillWidth: true
-              Layout.preferredHeight: 22
+              Layout.preferredHeight: 28
+
+              readonly property real effectiveRatio: ccWin.sinkMuted ? 0.0 : ccWin.sinkVolume
+              readonly property real fillW: Math.max(28, width * effectiveRatio)
 
               Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width
-                height: 6
-                radius: 3
-                color: Util.alpha(ccWin.fgColor, 0.14)
+                anchors.fill: parent
+                radius: 14
+                color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.09)
+                border.width: 1
+                border.color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.09)
+                clip: true
 
+                // Filled capsule bar
                 Rectangle {
-                  height: parent.height
-                  radius: 3
-                  width: Math.max(6, parent.width * (ccWin.sinkMuted ? 0 : ccWin.sinkVolume))
-                  color: ccWin.accentColor
+                  anchors.left: parent.left
+                  anchors.top: parent.top
+                  anchors.bottom: parent.bottom
+                  width: volTrack.fillW
+                  radius: 14
+                  color: ccWin.sinkMuted
+                    ? Util.alpha(Commons.Color.urgent, 0.36)
+                    : (ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.90) : ccWin.accentColor)
+                  Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+
+                  // Subtle circular thumb highlight at the capsule tip
+                  Rectangle {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 22
+                    height: 22
+                    radius: 11
+                    visible: !ccWin.sinkMuted && volTrack.fillW > 36
+                    color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.92)
+                    border.width: 1
+                    border.color: Qt.rgba(0, 0, 0, 0.08)
+                  }
                 }
               }
 
+              // Drag / click across the capsule to adjust volume
               MouseArea {
+                id: volDragMouse
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 function applyAt(mx) {
                   if (!ccWin.sink || !ccWin.sink.audio) return
-                  var ratio = Math.max(0, Math.min(1, mx / volTrack.width))
+                  var usable = Math.max(1, volTrack.width - 28)
+                  var ratio = Math.max(0, Math.min(1, (mx - 14) / usable))
                   ccWin.sink.audio.muted = false
                   ccWin.sink.audio.volume = ratio
                 }
                 onPressed: function(mouse) { applyAt(mouse.x) }
                 onPositionChanged: function(mouse) { if (pressed) applyAt(mouse.x) }
               }
-            }
 
-            Text {
-              Layout.preferredWidth: 34
-              horizontalAlignment: Text.AlignRight
-              textFormat: Text.PlainText
-              text: ccWin.sinkMuted ? "Mute" : (Math.round(ccWin.sinkVolume * 100) + "%")
-              color: Util.alpha(ccWin.fgColor, 0.85)
-              font.family: Style.font.family
-              font.pixelSize: 10
-              font.bold: true
+              // Embedded Speaker Glyph inside the left side of the capsule (click to toggle mute)
+              Item {
+                id: muteBtn
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 30
+
+                Text {
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: ccWin.sinkMuted ? "\u{F0581}" : (ccWin.sinkVolume < 0.35 ? "\u{F057F}" : "\u{F057E}")
+                  color: ccWin.sinkMuted
+                    ? ccWin.fgColor
+                    : (ccWin.darkTheme ? Qt.rgba(0.10, 0.12, 0.16, 0.92) : "#FFFFFF")
+                  font.family: Style.font.family
+                  font.pixelSize: 14
+                }
+
+                MouseArea {
+                  anchors.fill: parent
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: function(mouse) {
+                    mouse.accepted = true
+                    if (ccWin.sink && ccWin.sink.audio) ccWin.sink.audio.muted = !ccWin.sink.audio.muted
+                  }
+                }
+              }
+
+              // Right-aligned live percentage inside track when room permits
+              Text {
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                visible: volTrack.fillW < (volTrack.width - 42)
+                textFormat: Text.PlainText
+                text: ccWin.sinkMuted ? "Mute" : (Math.round(ccWin.sinkVolume * 100) + "%")
+                color: Util.alpha(ccWin.fgColor, 0.62)
+                font.family: Style.font.family
+                font.pixelSize: 9
+                font.bold: true
+              }
             }
           }
         }
 
-        // Surface Style Segmented Picker + Live Liquid Glass Controls
+        // Surface Material Segmented Control + Collapsible Liquid Glass Studio
         ColumnLayout {
           Layout.fillWidth: true
-          spacing: 6
+          spacing: 7
+
           Text {
             textFormat: Text.PlainText
             text: "SURFACE MATERIAL"
-            color: Util.alpha(ccWin.fgColor, 0.50)
+            color: Util.alpha(ccWin.fgColor, 0.52)
             font.family: Style.font.family
             font.pixelSize: 9
             font.bold: true
             font.letterSpacing: 0.9
           }
+
           Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 30
-            radius: 9
-            color: Util.alpha(ccWin.fgColor, 0.06)
+            Layout.preferredHeight: 32
+            radius: 11
+            color: ccWin.moduleFill
             border.width: 1
-            border.color: Util.alpha(ccWin.fgColor, 0.10)
+            border.color: ccWin.moduleBorder
 
             RowLayout {
               anchors.fill: parent
@@ -503,18 +667,22 @@ PopupWindow {
                   readonly property bool sel: ccWin.surfaceMode === modelData.key
                   Layout.fillWidth: true
                   Layout.fillHeight: true
-                  radius: 6
-                  color: sel ? Util.alpha(ccWin.accentColor, 0.28) : (smM.containsMouse ? Util.alpha(ccWin.fgColor, 0.10) : "transparent")
+                  radius: 8
+                  color: sel
+                    ? Util.alpha(ccWin.accentColor, ccWin.darkTheme ? 0.30 : 0.22)
+                    : (smM.containsMouse ? ccWin.moduleHoverFill : "transparent")
                   border.width: sel ? 1 : 0
                   border.color: Util.alpha(ccWin.accentColor, 0.55)
+                  Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+
                   Text {
                     anchors.centerIn: parent
                     textFormat: Text.PlainText
                     text: modelData.label
-                    color: sel ? ccWin.fgColor : Util.alpha(ccWin.fgColor, 0.76)
+                    color: sel ? ccWin.fgColor : Util.alpha(ccWin.fgColor, 0.74)
                     font.family: Style.font.family
                     font.pixelSize: 10
-                    font.bold: sel
+                    font.weight: sel ? Font.DemiBold : Font.Normal
                   }
                   MouseArea {
                     id: smM
@@ -528,142 +696,183 @@ PopupWindow {
             }
           }
 
-          // Live Liquid Glass Tuning Sliders (OverShifted/LiquidGlass parameters)
+          // Collapsible Liquid Glass Studio Sub-Card
           Rectangle {
             Layout.fillWidth: true
-            implicitHeight: studioCol.implicitHeight + 16
-            radius: 12
-            color: Util.alpha(ccWin.fgColor, 0.05)
+            implicitHeight: studioCol.implicitHeight + 18
+            radius: 14
+            color: ccWin.moduleFill
             border.width: 1
-            border.color: Util.alpha(ccWin.fgColor, 0.09)
+            border.color: ccWin.studioExpanded
+              ? Util.alpha(ccWin.accentColor, ccWin.darkTheme ? 0.28 : 0.22)
+              : ccWin.moduleBorder
+            Behavior on border.color { ColorAnimation { duration: Style.duration(140) } }
 
             ColumnLayout {
               id: studioCol
               anchors.left: parent.left
               anchors.right: parent.right
               anchors.top: parent.top
-              anchors.margins: 8
-              spacing: 5
+              anchors.margins: 9
+              spacing: 6
 
-              RowLayout {
+              // 1-Click Collapsible Studio Header
+              Item {
                 Layout.fillWidth: true
-                Text {
-                  textFormat: Text.PlainText
-                  text: "LIQUID GLASS TUNING"
-                  color: Util.alpha(ccWin.fgColor, 0.52)
-                  font.family: Style.font.family
-                  font.pixelSize: 9
-                  font.bold: true
-                  font.letterSpacing: 0.8
+                Layout.preferredHeight: 20
+
+                MouseArea {
+                  id: studioHeaderMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: ccWin.studioExpanded = !ccWin.studioExpanded
                 }
-                Item { Layout.fillWidth: true }
-                Rectangle {
-                  width: 44
-                  height: 17
-                  radius: 5
-                  color: rstM.containsMouse ? Util.alpha(ccWin.accentColor, 0.26) : Util.alpha(ccWin.fgColor, 0.08)
+
+                RowLayout {
+                  anchors.fill: parent
+                  spacing: 6
+
                   Text {
-                    anchors.centerIn: parent
                     textFormat: Text.PlainText
-                    text: "Reset"
-                    color: ccWin.fgColor
+                    text: "Liquid Glass Studio " + (ccWin.studioExpanded ? "\u25BE" : "\u25B8")
+                    color: studioHeaderMouse.containsMouse
+                      ? ccWin.fgColor
+                      : Util.alpha(ccWin.fgColor, 0.78)
                     font.family: Style.font.family
-                    font.pixelSize: 9
+                    font.pixelSize: 10
+                    font.weight: Font.DemiBold
                   }
-                  MouseArea {
-                    id: rstM
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (ccWin.taskbarRoot) ccWin.taskbarRoot.resetGlassDefaults()
+
+                  Item { Layout.fillWidth: true }
+
+                  Rectangle {
+                    visible: ccWin.studioExpanded
+                    width: 46
+                    height: 18
+                    radius: 9
+                    color: rstM.containsMouse
+                      ? Util.alpha(ccWin.accentColor, 0.28)
+                      : (ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(0, 0, 0, 0.07))
+                    border.width: 1
+                    border.color: rstM.containsMouse ? Util.alpha(ccWin.accentColor, 0.45) : "transparent"
+                    Behavior on color { ColorAnimation { duration: Style.duration(110) } }
+
+                    Text {
+                      anchors.centerIn: parent
+                      textFormat: Text.PlainText
+                      text: "Reset"
+                      color: ccWin.fgColor
+                      font.family: Style.font.family
+                      font.pixelSize: 9
+                      font.weight: Font.Medium
+                    }
+                    MouseArea {
+                      id: rstM
+                      anchors.fill: parent
+                      hoverEnabled: true
+                      cursorShape: Qt.PointingHandCursor
+                      onClicked: function(mouse) {
+                        mouse.accepted = true
+                        if (ccWin.taskbarRoot) ccWin.taskbarRoot.resetGlassDefaults()
+                      }
+                    }
                   }
                 }
               }
 
-              GlassSlider {
-                label: "Refraction"
-                minVal: 0.0
-                maxVal: 1.0
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.65
-                onAdjusted: function(v) {
-                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassRefraction: Number(v.toFixed(2)) })
-                }
-              }
+              // All 7 Live Liquid Glass Tuning Mini Capsule Sliders
+              ColumnLayout {
+                id: studioBody
+                Layout.fillWidth: true
+                visible: ccWin.studioExpanded
+                spacing: 5
 
-              GlassSlider {
-                label: "Dispersion"
-                minVal: 0.0
-                maxVal: 1.0
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassDispersion : 0.48
-                onAdjusted: function(v) {
-                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassDispersion: Number(v.toFixed(2)) })
+                GlassCapsuleSlider {
+                  label: "Refraction"
+                  minVal: 0.0
+                  maxVal: 1.0
+                  value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.65
+                  onAdjusted: function(v) {
+                    if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassRefraction: Number(v.toFixed(2)) })
+                  }
                 }
-              }
 
-              GlassSlider {
-                label: "Optical Blur"
-                minVal: 0.0
-                maxVal: 16.0
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassBlur : 4.5
-                valueText: value.toFixed(1) + "px"
-                onAdjusted: function(v) {
-                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassBlur: Number(v.toFixed(1)) })
+                GlassCapsuleSlider {
+                  label: "Dispersion"
+                  minVal: 0.0
+                  maxVal: 1.0
+                  value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassDispersion : 0.48
+                  onAdjusted: function(v) {
+                    if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassDispersion: Number(v.toFixed(2)) })
+                  }
                 }
-              }
 
-              GlassSlider {
-                label: "Rim Glow"
-                minVal: 0.0
-                maxVal: 0.60
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.28
-                valueText: Math.round((value / 0.60) * 100) + "%"
-                onAdjusted: function(v) {
-                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassGlow: Number(v.toFixed(2)) })
+                GlassCapsuleSlider {
+                  label: "Optical Blur"
+                  minVal: 0.0
+                  maxVal: 16.0
+                  value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassBlur : 4.5
+                  valueText: value.toFixed(1) + "px"
+                  onAdjusted: function(v) {
+                    if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassBlur: Number(v.toFixed(1)) })
+                  }
                 }
-              }
 
-              GlassSlider {
-                label: "Corner Light"
-                minVal: 0.0
-                maxVal: 1.0
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassCornerLight : 0.55
-                onAdjusted: function(v) {
-                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassCornerLight: Number(v.toFixed(2)) })
+                GlassCapsuleSlider {
+                  label: "Rim Glow"
+                  minVal: 0.0
+                  maxVal: 0.60
+                  value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.28
+                  valueText: Math.round((value / 0.60) * 100) + "%"
+                  onAdjusted: function(v) {
+                    if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassGlow: Number(v.toFixed(2)) })
+                  }
                 }
-              }
 
-              GlassSlider {
-                label: "Frost Noise"
-                minVal: 0.0
-                maxVal: 0.15
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassNoise : 0.035
-                valueText: Math.round((value / 0.15) * 100) + "%"
-                onAdjusted: function(v) {
-                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassNoise: Number(v.toFixed(3)) })
+                GlassCapsuleSlider {
+                  label: "Corner Light"
+                  minVal: 0.0
+                  maxVal: 1.0
+                  value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassCornerLight : 0.55
+                  onAdjusted: function(v) {
+                    if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassCornerLight: Number(v.toFixed(2)) })
+                  }
                 }
-              }
 
-              GlassSlider {
-                label: "Glass Tint"
-                minVal: 0.08
-                maxVal: 0.72
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassOpacity : 0.26
-                onAdjusted: function(v) {
-                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassOpacity: Number(v.toFixed(2)) })
+                GlassCapsuleSlider {
+                  label: "Frost Noise"
+                  minVal: 0.0
+                  maxVal: 0.15
+                  value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassNoise : 0.035
+                  valueText: Math.round((value / 0.15) * 100) + "%"
+                  onAdjusted: function(v) {
+                    if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassNoise: Number(v.toFixed(3)) })
+                  }
+                }
+
+                GlassCapsuleSlider {
+                  label: "Glass Tint"
+                  minVal: 0.08
+                  maxVal: 0.72
+                  value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassOpacity : 0.26
+                  onAdjusted: function(v) {
+                    if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassOpacity: Number(v.toFixed(2)) })
+                  }
                 }
               }
             }
           }
         }
 
-        // Quick Presets Row
+        // Desktop Presets Row
         ColumnLayout {
           Layout.fillWidth: true
-          spacing: 4
+          spacing: 5
           Text {
             textFormat: Text.PlainText
             text: "DESKTOP PRESETS"
-            color: Util.alpha(ccWin.fgColor, 0.50)
+            color: Util.alpha(ccWin.fgColor, 0.52)
             font.family: Style.font.family
             font.pixelSize: 9
             font.bold: true
@@ -682,11 +891,15 @@ PopupWindow {
               delegate: Rectangle {
                 required property var modelData
                 Layout.fillWidth: true
-                Layout.preferredHeight: 28
-                radius: 8
-                color: prM.containsMouse ? Util.alpha(ccWin.accentColor, 0.22) : Util.alpha(ccWin.fgColor, 0.06)
+                Layout.preferredHeight: 30
+                radius: 10
+                color: prM.containsMouse ? Util.alpha(ccWin.accentColor, 0.24) : ccWin.moduleFill
                 border.width: 1
-                border.color: prM.containsMouse ? Util.alpha(ccWin.accentColor, 0.45) : Util.alpha(ccWin.fgColor, 0.10)
+                border.color: prM.containsMouse ? Util.alpha(ccWin.accentColor, 0.48) : ccWin.moduleBorder
+                scale: prM.pressed ? 0.97 : 1.0
+                Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+                Behavior on scale { NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
+
                 Text {
                   anchors.centerIn: parent
                   textFormat: Text.PlainText
@@ -694,6 +907,7 @@ PopupWindow {
                   color: ccWin.fgColor
                   font.family: Style.font.family
                   font.pixelSize: 10
+                  font.weight: Font.Medium
                 }
                 MouseArea {
                   id: prM
@@ -721,14 +935,35 @@ PopupWindow {
             delegate: Rectangle {
               required property var modelData
               Layout.fillWidth: true
-              Layout.preferredHeight: 30
-              radius: 8
-              color: qaM.containsMouse ? Util.alpha(ccWin.fgColor, 0.14) : Util.alpha(ccWin.fgColor, 0.06)
+              Layout.preferredHeight: 32
+              radius: 10
+              color: qaM.containsMouse ? ccWin.moduleHoverFill : ccWin.moduleFill
+              border.width: 1
+              border.color: qaM.containsMouse ? Util.alpha(ccWin.fgColor, 0.18) : ccWin.moduleBorder
+              scale: qaM.pressed ? 0.97 : 1.0
+              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+              Behavior on scale { NumberAnimation { duration: Style.duration(90); easing.type: Easing.OutCubic } }
+
               Row {
                 anchors.centerIn: parent
                 spacing: 4
-                Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: modelData.icon; color: ccWin.accentColor; font.family: Style.font.family; font.pixelSize: 12 }
-                Text { anchors.verticalCenter: parent.verticalCenter; textFormat: Text.PlainText; text: modelData.label; color: ccWin.fgColor; font.family: Style.font.family; font.pixelSize: 10 }
+                Text {
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: modelData.icon
+                  color: ccWin.accentColor
+                  font.family: Style.font.family
+                  font.pixelSize: 12
+                }
+                Text {
+                  anchors.verticalCenter: parent.verticalCenter
+                  textFormat: Text.PlainText
+                  text: modelData.label
+                  color: ccWin.fgColor
+                  font.family: Style.font.family
+                  font.pixelSize: 10
+                  font.weight: Font.Medium
+                }
               }
               MouseArea {
                 id: qaM

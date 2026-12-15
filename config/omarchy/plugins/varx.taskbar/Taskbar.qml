@@ -867,6 +867,17 @@ Item {
 
         HoverHandler { id: barHover }
 
+        // Crisp 1px dark outer separation hairline in floating Glass mode so the glass edge stays razor-sharp over bright wallpapers
+        Rectangle {
+          visible: root.floating && root.surfaceMode === "glass"
+          anchors.fill: surfaceRect
+          anchors.margins: -1
+          radius: surfaceRect.radius + 1
+          color: "transparent"
+          border.width: 1
+          border.color: root.darkTheme ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.12)
+        }
+
         // Main unified taskbar material surface
         Rectangle {
           id: surfaceRect
@@ -1291,17 +1302,18 @@ Item {
                     Behavior on color { ColorAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
                   }
 
-                  // Crisp 24x24 default app icon with refined micro-scale feedback
+                  // Crisp 24x24 app icon with authentic macOS Tahoe Dock spring hover lift
                   Item {
                     id: iconBox
                     anchors.centerIn: parent
-                    anchors.verticalCenterOffset: -2
+                    anchors.verticalCenterOffset: appMouse.containsMouse ? -4 : -2
                     width: root.compact ? 22 : 24
                     height: root.compact ? 22 : 24
-                    scale: appMouse.pressed ? 0.92 : (appMouse.containsMouse ? 1.07 : 1.0)
+                    scale: appMouse.pressed ? 0.90 : (appMouse.containsMouse ? 1.14 : 1.0)
                     opacity: appSlot.isMinimized ? 0.58 : 1.0
 
-                    Behavior on scale { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
+                    Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
                     Behavior on opacity { NumberAnimation { duration: Style.duration(150) } }
 
                     transform: Translate { id: launchBounce; y: 0 }
@@ -1641,17 +1653,7 @@ Item {
         windowPreview.close()
         if (root.activePopout && typeof root.activePopout.close === "function") root.activePopout.close()
         contextMenu.present(localX + barFrame.x, barFrame.y - 6, 276, [
-          { kind: "header", label: "PRESETS" },
-          {
-            kind: "segmented",
-            options: [
-              { label: "Zen", selected: root.surfaceMode === "glass" && root.hideMode === "autohide" && root.topBarHideMode === "autohide" && !root.floating, onTriggered: function() { root.applyPreset("zen"); barWindow.openTaskbarContextMenu(localX) } },
-              { label: "Win 11", selected: root.surfaceMode === "blurred" && root.hideMode === "locked", onTriggered: function() { root.applyPreset("win11"); barWindow.openTaskbarContextMenu(localX) } },
-              { label: "Liquid", selected: root.surfaceMode === "glass" && root.floating, onTriggered: function() { root.applyPreset("liquid"); barWindow.openTaskbarContextMenu(localX) } },
-              { label: "Clear", selected: root.surfaceMode === "clear" && root.hideMode === "autohide", onTriggered: function() { root.applyPreset("clear"); barWindow.openTaskbarContextMenu(localX) } }
-            ]
-          },
-          { kind: "header", label: strings.t("menu.surface") },
+          { kind: "header", label: "APPEARANCE" },
           {
             kind: "segmented",
             options: [
@@ -1701,17 +1703,7 @@ Item {
           { kind: "action", icon: "\u{F018D}", label: strings.t("desktop.terminal"), onTriggered: function() { root.run("omarchy-launch-terminal") } },
           { kind: "action", icon: "\u{F024B}", label: strings.t("desktop.files"), onTriggered: function() { root.run("omarchy-launch-files") } },
           { kind: "separator" },
-          { kind: "header", label: "PRESETS" },
-          {
-            kind: "segmented",
-            options: [
-              { label: "Zen", selected: root.surfaceMode === "glass" && root.hideMode === "autohide" && root.topBarHideMode === "autohide" && !root.floating, onTriggered: function() { root.applyPreset("zen"); barWindow.openDesktopContextMenu(screenX, screenY) } },
-              { label: "Win 11", selected: root.surfaceMode === "blurred" && root.hideMode === "locked", onTriggered: function() { root.applyPreset("win11"); barWindow.openDesktopContextMenu(screenX, screenY) } },
-              { label: "Liquid", selected: root.surfaceMode === "glass" && root.floating, onTriggered: function() { root.applyPreset("liquid"); barWindow.openDesktopContextMenu(screenX, screenY) } },
-              { label: "Clear", selected: root.surfaceMode === "clear" && root.hideMode === "autohide", onTriggered: function() { root.applyPreset("clear"); barWindow.openDesktopContextMenu(screenX, screenY) } }
-            ]
-          },
-          { kind: "header", label: strings.t("menu.surface") },
+          { kind: "header", label: "APPEARANCE" },
           {
             kind: "segmented",
             options: [
@@ -1846,6 +1838,7 @@ Item {
       ContextMenuPopup {
         id: contextMenu
         anchorWindow: barWindow
+        taskbarRoot: root
         surfaceMode: root.surfaceMode
       }
 

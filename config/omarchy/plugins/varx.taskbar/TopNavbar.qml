@@ -333,7 +333,7 @@ PanelWindow {
     closeAllPopups()
     if (!taskbarRoot) return
     topContextMenu.present(xPos, topBarSurface.y + topBarSurface.height + 6, 266, [
-      { kind: "header", label: "SURFACE STYLE" },
+      { kind: "header", label: "APPEARANCE" },
       {
         kind: "segmented",
         options: [
@@ -388,6 +388,18 @@ PanelWindow {
     Behavior on radius { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
     Behavior on anchors.leftMargin { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
     Behavior on anchors.rightMargin { NumberAnimation { duration: Style.duration(200); easing.type: Easing.OutCubic } }
+
+    // Crisp 1px dark outer separation hairline in floating Glass mode so the menu bar edge stays razor-sharp over bright wallpapers
+    Rectangle {
+      z: -1
+      visible: topWin.isFloatingBar && topWin.surfaceMode === "glass"
+      anchors.fill: parent
+      anchors.margins: -1
+      radius: parent.radius + 1
+      color: "transparent"
+      border.width: 1
+      border.color: topWin.darkTheme ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.12)
+    }
 
     // Clear mode: whisper-soft top atmospheric vignette for effortless legibility — ZERO boxes!
     Rectangle {
@@ -529,6 +541,7 @@ PanelWindow {
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
             font.weight: Font.DemiBold
+            font.letterSpacing: 0.1
           }
 
           MouseArea {
@@ -580,8 +593,8 @@ PanelWindow {
               ? topWin.activeWash
               : (minMouse.containsMouse ? topWin.hoverWash : "transparent")
             scale: minMouse.pressed ? 0.92 : 1.0
-            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
-            Behavior on scale { NumberAnimation { duration: Style.duration(110) } }
+            Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
             Text {
               anchors.centerIn: parent
@@ -590,6 +603,7 @@ PanelWindow {
               color: minMouse.containsMouse ? topWin.fgColor : Util.alpha(topWin.fgColor, 0.76)
               font.family: Style.font.family
               font.pixelSize: 12
+              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
             }
 
             MouseArea {
@@ -617,8 +631,8 @@ PanelWindow {
               ? topWin.activeWash
               : ((maxMouse.containsMouse || snapPopup.open) ? topWin.hoverWash : "transparent")
             scale: maxMouse.pressed ? 0.92 : 1.0
-            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
-            Behavior on scale { NumberAnimation { duration: Style.duration(110) } }
+            Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
             Text {
               anchors.centerIn: parent
@@ -627,6 +641,7 @@ PanelWindow {
               color: (maxMouse.containsMouse || snapPopup.open) ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.76)
               font.family: Style.font.family
               font.pixelSize: topWin.focusedMaximized ? 11 : 10
+              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
             }
 
             MouseArea {
@@ -673,8 +688,8 @@ PanelWindow {
               ? "#BE123C"
               : (clsMouse.containsMouse ? "#E11D48" : "transparent")
             scale: clsMouse.pressed ? 0.92 : 1.0
-            Behavior on color { ColorAnimation { duration: Style.duration(120) } }
-            Behavior on scale { NumberAnimation { duration: Style.duration(110) } }
+            Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
             Text {
               anchors.centerIn: parent
@@ -683,6 +698,7 @@ PanelWindow {
               color: clsMouse.containsMouse ? "#FFFFFF" : Util.alpha(topWin.fgColor, 0.76)
               font.family: Style.font.family
               font.pixelSize: 13
+              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
             }
 
             MouseArea {
@@ -712,12 +728,14 @@ PanelWindow {
       color: topWin.metricsOpen
         ? topWin.activeWash
         : (metricsMouse.containsMouse ? topWin.hoverWash : "transparent")
-      Behavior on color { ColorAnimation { duration: Style.duration(140) } }
+      scale: metricsMouse.pressed ? 0.97 : 1.0
+      Behavior on color { ColorAnimation { duration: Style.duration(140); easing.type: Easing.OutCubic } }
+      Behavior on scale { NumberAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
 
       Row {
         id: metricsRow
         anchors.centerIn: parent
-        spacing: 10
+        spacing: 11
 
         // CPU
         Row {
@@ -739,7 +757,7 @@ PanelWindow {
             color: topWin.fgColor
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
-            font.bold: true
+            font.weight: Font.DemiBold
           }
         }
 
@@ -763,7 +781,7 @@ PanelWindow {
             color: topWin.fgColor
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
-            font.bold: true
+            font.weight: Font.DemiBold
           }
         }
 
@@ -788,6 +806,7 @@ PanelWindow {
             color: Util.alpha(topWin.fgColor, 0.90)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
+            font.weight: Font.Medium
           }
         }
 
@@ -801,6 +820,7 @@ PanelWindow {
           color: Util.alpha(topWin.fgColor, 0.78)
           font.family: Style.font.family
           font.pixelSize: Style.font.caption - 1
+          font.weight: Font.Medium
         }
       }
 
@@ -832,7 +852,7 @@ PanelWindow {
       anchors.right: parent.right
       anchors.rightMargin: 12
       anchors.verticalCenter: parent.verticalCenter
-      spacing: 4
+      spacing: 5
 
       // 1. Media / Now Playing
       Rectangle {
@@ -842,7 +862,7 @@ PanelWindow {
         width: mediaRow.implicitWidth + 10
         radius: 7
         color: mediaHover.hovered ? topWin.hoverWash : "transparent"
-        Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+        Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
         HoverHandler { id: mediaHover }
 
         Row {
@@ -855,7 +875,10 @@ PanelWindow {
             width: 22
             height: 18
             radius: 6
-            color: playBtnMouse.containsMouse ? topWin.hoverWash : "transparent"
+            color: playBtnMouse.pressed ? topWin.activeWash : (playBtnMouse.containsMouse ? topWin.hoverWash : "transparent")
+            scale: playBtnMouse.pressed ? 0.90 : 1.0
+            Behavior on color { ColorAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
             Text {
               anchors.centerIn: parent
@@ -883,6 +906,7 @@ PanelWindow {
             color: Util.alpha(topWin.fgColor, 0.90)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
+            font.weight: Font.Medium
           }
 
           Rectangle {
@@ -890,15 +914,19 @@ PanelWindow {
             width: 22
             height: 18
             radius: 6
-            color: nextBtnMouse.containsMouse ? topWin.hoverWash : "transparent"
+            color: nextBtnMouse.pressed ? topWin.activeWash : (nextBtnMouse.containsMouse ? topWin.hoverWash : "transparent")
+            scale: nextBtnMouse.pressed ? 0.90 : 1.0
+            Behavior on color { ColorAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
             Text {
               anchors.centerIn: parent
               textFormat: Text.PlainText
               text: "\u{F04AD}"
-              color: Util.alpha(topWin.fgColor, 0.76)
+              color: nextBtnMouse.containsMouse ? topWin.fgColor : Util.alpha(topWin.fgColor, 0.76)
               font.family: Style.font.family
               font.pixelSize: 12
+              Behavior on color { ColorAnimation { duration: Style.duration(120) } }
             }
             MouseArea {
               id: nextBtnMouse
@@ -921,8 +949,10 @@ PanelWindow {
         radius: 7
         color: topWin.timerRunning
           ? Util.alpha(topWin.accentColor, 0.18)
-          : (timerMouse.containsMouse ? topWin.hoverWash : "transparent")
-        Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+          : (timerMouse.pressed ? topWin.activeWash : (timerMouse.containsMouse ? topWin.hoverWash : "transparent"))
+        scale: timerMouse.pressed ? 0.95 : 1.0
+        Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
         Row {
           id: timerRow
@@ -936,6 +966,7 @@ PanelWindow {
             color: topWin.timerRunning ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.78)
             font.family: Style.font.family
             font.pixelSize: 12
+            Behavior on color { ColorAnimation { duration: Style.duration(130) } }
           }
 
           Text {
@@ -947,7 +978,7 @@ PanelWindow {
             color: topWin.fgColor
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
-            font.bold: topWin.timerRunning
+            font.weight: topWin.timerRunning ? Font.DemiBold : Font.Medium
           }
         }
 
@@ -981,8 +1012,10 @@ PanelWindow {
         radius: 7
         color: topWin.notesOpen
           ? topWin.activeWash
-          : (notesMouse.containsMouse ? topWin.hoverWash : "transparent")
-        Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+          : (notesMouse.pressed ? topWin.activeWash : (notesMouse.containsMouse ? topWin.hoverWash : "transparent"))
+        scale: notesMouse.pressed ? 0.92 : 1.0
+        Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
         Text {
           anchors.centerIn: parent
@@ -991,6 +1024,7 @@ PanelWindow {
           color: topWin.notesOpen ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.80)
           font.family: Style.font.family
           font.pixelSize: 13
+          Behavior on color { ColorAnimation { duration: Style.duration(130) } }
         }
 
         MouseArea {
@@ -1015,8 +1049,10 @@ PanelWindow {
         radius: 7
         color: controlCenter.open
           ? topWin.activeWash
-          : (ccMouse.containsMouse ? topWin.hoverWash : "transparent")
-        Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+          : (ccMouse.pressed ? topWin.activeWash : (ccMouse.containsMouse ? topWin.hoverWash : "transparent"))
+        scale: ccMouse.pressed ? 0.92 : 1.0
+        Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
         Text {
           anchors.centerIn: parent
@@ -1025,6 +1061,7 @@ PanelWindow {
           color: controlCenter.open ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.82)
           font.family: Style.font.family
           font.pixelSize: 13
+          Behavior on color { ColorAnimation { duration: Style.duration(130) } }
         }
 
         MouseArea {
@@ -1057,8 +1094,10 @@ PanelWindow {
         height: 24
         width: backWinRow.implicitWidth + 12
         radius: 7
-        color: backWinMouse.containsMouse ? topWin.hoverWash : "transparent"
-        Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+        color: backWinMouse.pressed ? topWin.activeWash : (backWinMouse.containsMouse ? topWin.hoverWash : "transparent")
+        scale: backWinMouse.pressed ? 0.95 : 1.0
+        Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
+        Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
         Row {
           id: backWinRow
@@ -1080,6 +1119,7 @@ PanelWindow {
             color: Util.alpha(topWin.fgColor, 0.90)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption
+            font.weight: Font.Medium
           }
         }
 
@@ -1424,6 +1464,7 @@ PanelWindow {
             color: openBtopMouse.containsMouse ? Util.alpha(topWin.accentColor, 0.28) : Util.alpha(topWin.fgColor, 0.08)
             border.width: 1
             border.color: Util.alpha(topWin.accentColor, 0.40)
+            Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
 
             Text {
               anchors.centerIn: parent
@@ -1523,6 +1564,7 @@ PanelWindow {
               height: 28
               radius: 7
               color: tpMouse.containsMouse ? Util.alpha(topWin.fgColor, 0.10) : "transparent"
+              Behavior on color { ColorAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
 
               Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -1696,6 +1738,7 @@ PanelWindow {
   SnapLayoutPopup {
     id: snapPopup
     anchorWindow: topWin
+    taskbarRoot: topWin.taskbarRoot
     surfaceMode: topWin.surfaceMode
     onHoveredChanged: {
       if (hovered) snapCloseTimer.stop()
@@ -1724,6 +1767,7 @@ PanelWindow {
   ContextMenuPopup {
     id: topContextMenu
     anchorWindow: topWin
+    taskbarRoot: topWin.taskbarRoot
     surfaceMode: topWin.surfaceMode
   }
 }

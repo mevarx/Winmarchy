@@ -6,7 +6,7 @@ import qs.Commons
 import qs.Commons as Commons
 import "TaskbarModel.js" as Model
 
-// Windows 11 Live Taskbar Hover Preview Strip (Apple Liquid Glass edition).
+// Apple macOS Tahoe × Windows 11 Live Taskbar Hover Preview Strip with Real Optical Liquid Glass.
 // Supports 1 window or 2+ side-by-side windows, live ScreencopyView capture,
 // cached snapshot fallback for minimized windows, and direct per-window Close (×).
 PopupWindow {
@@ -22,6 +22,13 @@ PopupWindow {
   property int previewRev: 0
 
   readonly property bool hovered: popupHover.hovered
+
+  readonly property real screenW: (anchorWindow && anchorWindow.screen)
+    ? anchorWindow.screen.width
+    : (anchorWindow ? anchorWindow.width : 1280)
+  readonly property real screenH: (anchorWindow && anchorWindow.screen)
+    ? anchorWindow.screen.height
+    : 720
 
   // Reactively tracks live windows for the hovered app (auto-updates if user closes a card!)
   readonly property var currentItem: {
@@ -60,17 +67,17 @@ PopupWindow {
     dismissed()
   }
 
-  readonly property int cardW: 236
-  readonly property int cardH: 164
-  readonly property int cardGap: 8
+  readonly property int cardW: 238
+  readonly property int cardH: 166
+  readonly property int cardGap: 9
   readonly property int maxVisibleCards: 4
   readonly property int shownCards: Math.max(1, Math.min(maxVisibleCards, winCount))
   readonly property int stripInnerW: shownCards * cardW + Math.max(0, shownCards - 1) * cardGap
 
   visible: (open && winCount > 0) || cardOpacity > 0.01
   color: "transparent"
-  implicitWidth: stripInnerW + 32
-  implicitHeight: cardH + 34
+  implicitWidth: stripInnerW + 34
+  implicitHeight: cardH + 36
 
   anchor {
     window: previewWin.anchorWindow
@@ -81,8 +88,8 @@ PopupWindow {
       if (!previewWin.anchorWindow) return
       var w = previewWin.implicitWidth
       var h = previewWin.implicitHeight
-      var screenW = previewWin.anchorWindow.width
-      var x = Math.max(8, Math.min(screenW - w - 8, Math.round(previewWin.anchorX - w / 2)))
+      var sw = previewWin.anchorWindow.width
+      var x = Math.max(8, Math.min(sw - w - 8, Math.round(previewWin.anchorX - w / 2)))
       var y = Math.round(previewWin.anchorY - h)
       previewWin.anchor.rect.x = x
       previewWin.anchor.rect.y = y
@@ -101,7 +108,22 @@ PopupWindow {
   readonly property color fgColor: Commons.Color.popups.text
   readonly property color accentColor: Commons.Color.accent
   readonly property bool darkTheme: Util.luminance(bgBase) < 0.45
-  readonly property color surfaceColor: Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : 0.90)
+  readonly property color surfaceColor: {
+    if (surfaceMode === "glass") return "transparent"
+    if (surfaceMode === "opaque") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.98)
+    if (surfaceMode === "clear") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.72)
+    return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.88)
+  }
+
+  // Real-time screen-sized mipmapped wallpaper texture for optical Snell's Law refraction
+  WallpaperBackdrop {
+    id: previewWallpaper
+    wallpaperUrl: (previewWin.surfaceMode === "glass" && previewWin.taskbarRoot)
+      ? previewWin.taskbarRoot.wallpaperUrl
+      : ""
+    screenWidth: previewWin.screenW
+    screenHeight: previewWin.screenH
+  }
 
   Item {
     anchors.fill: parent
@@ -111,19 +133,46 @@ PopupWindow {
       id: trayFrame
       anchors.fill: parent
       anchors.margins: 8
-      radius: 16
+      radius: 18
       color: previewWin.surfaceColor
       border.width: 1
-      border.color: previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.14)
+      border.color: previewWin.darkTheme
+        ? Qt.rgba(1, 1, 1, previewWin.surfaceMode === "glass" ? 0.24 : 0.18)
+        : Qt.rgba(0, 0, 0, 0.14)
       opacity: previewWin.cardOpacity
       scale: previewWin.cardScale
       transform: Translate { y: previewWin.cardSlideY }
 
-      // Apple Liquid Glass curved refraction sheen
+      // Real Optical Snell's Law Liquid Glass Surface with Tahoe Corner-Light
+      LiquidGlassSurface {
+        anchors.fill: parent
+        visible: previewWin.surfaceMode === "glass"
+        backdropSource: previewWallpaper.textureSource
+        backdropSize: Qt.size(previewWallpaper.screenWidth, previewWallpaper.screenHeight)
+        backdropOffset: Qt.point(
+          previewWin.anchor.rect.x + 8,
+          (previewWin.screenH - (previewWin.anchorWindow ? previewWin.anchorWindow.height : 0)) + previewWin.anchor.rect.y + 8
+        )
+        cornerRadius: parent.radius
+        tintColor: previewWin.bgBase
+        accentColor: previewWin.accentColor
+        tintAlpha: previewWin.taskbarRoot
+          ? Math.min(0.66, Math.max(0.32, previewWin.taskbarRoot.glassOpacity + 0.14))
+          : 0.40
+        refraction: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassRefraction : 0.65
+        dispersion: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassDispersion : 0.48
+        blurPx: previewWin.taskbarRoot ? Math.max(4.5, previewWin.taskbarRoot.glassBlur + 1.5) : 6.0
+        glowWeight: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassGlow : 0.32
+        noiseAmount: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassNoise : 0.025
+        squirclePower: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassPower : 3.2
+        cornerLight: previewWin.taskbarRoot ? previewWin.taskbarRoot.glassCornerLight : 0.65
+      }
+
+      // Non-glass fallback curved refraction sheen
       Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        visible: previewWin.surfaceMode !== "opaque"
+        visible: previewWin.surfaceMode !== "opaque" && previewWin.surfaceMode !== "glass"
         gradient: Gradient {
           GradientStop { position: 0.0; color: previewWin.darkTheme ? Util.alpha(Util.mix("#ffffff", previewWin.accentColor, 0.16), 0.14) : Qt.rgba(1, 1, 1, 0.36) }
           GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.02) }
@@ -131,21 +180,31 @@ PopupWindow {
         }
       }
 
-      // Specular top rim
+      // Subtle Tahoe outer separation inner hairline
+      Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, parent.radius - 1)
+        color: "transparent"
+        border.width: 1
+        border.color: previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.38)
+      }
+
+      // Specular top rim highlight
       Rectangle {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 18
-        anchors.rightMargin: 18
+        anchors.leftMargin: 20
+        anchors.rightMargin: 20
         height: 1
-        color: previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.28) : Qt.rgba(1, 1, 1, 0.65)
+        color: previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.30) : Qt.rgba(1, 1, 1, 0.70)
       }
 
       Flickable {
         id: stripFlick
         anchors.fill: parent
-        anchors.margins: 8
+        anchors.margins: 9
         clip: true
         contentWidth: cardRow.implicitWidth
         contentHeight: height
@@ -181,16 +240,22 @@ PopupWindow {
 
               width: previewWin.cardW
               height: previewWin.cardH
-              radius: 11
+              radius: 12
               color: cardMouse.containsMouse
-                ? Util.alpha(previewWin.fgColor, 0.11)
-                : (isAct ? Util.alpha(previewWin.accentColor, 0.10) : Util.alpha(previewWin.fgColor, 0.04))
+                ? (previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.115) : Qt.rgba(0, 0, 0, 0.075))
+                : (isAct
+                  ? Util.alpha(previewWin.accentColor, previewWin.darkTheme ? 0.14 : 0.10)
+                  : (previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.055) : Qt.rgba(0, 0, 0, 0.04)))
               border.width: 1
               border.color: cardMouse.containsMouse
-                ? Util.alpha(previewWin.accentColor, 0.65)
-                : (isAct ? Util.alpha(previewWin.accentColor, 0.36) : Util.alpha(previewWin.fgColor, 0.10))
+                ? Util.alpha(previewWin.accentColor, 0.72)
+                : (isAct
+                  ? Util.alpha(previewWin.accentColor, 0.42)
+                  : (previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.09)))
+              scale: cardMouse.pressed ? 0.98 : 1.0
               Behavior on color { ColorAnimation { duration: Style.duration(130) } }
               Behavior on border.color { ColorAnimation { duration: Style.duration(130) } }
+              Behavior on scale { NumberAnimation { duration: Style.duration(95); easing.type: Easing.OutCubic } }
 
               MouseArea {
                 id: cardMouse
@@ -208,21 +273,21 @@ PopupWindow {
                 anchors.margins: 7
                 spacing: 6
 
-                // Card Title Header + Windows 11 Red Hover Close Button
+                // Card Title Header + Refined Close (×) Button
                 RowLayout {
                   Layout.fillWidth: true
                   Layout.preferredHeight: 20
                   spacing: 6
 
                   Item {
-                    Layout.preferredWidth: 14
-                    Layout.preferredHeight: 14
+                    Layout.preferredWidth: 15
+                    Layout.preferredHeight: 15
                     Image {
                       id: miniIcon
                       anchors.fill: parent
                       source: previewWin.appIcon
-                      sourceSize.width: 28
-                      sourceSize.height: 28
+                      sourceSize.width: 30
+                      sourceSize.height: 30
                       smooth: true
                       mipmap: true
                       visible: status === Image.Ready
@@ -252,36 +317,41 @@ PopupWindow {
                     color: previewWin.fgColor
                     font.family: Style.font.family
                     font.pixelSize: 10
-                    font.weight: winCard.isAct ? Font.DemiBold : Font.Normal
+                    font.weight: winCard.isAct ? Font.DemiBold : Font.Medium
                   }
 
-                  // Subtle "Min" badge for minimized windows
+                  // Subtle Tahoe pill badge for minimized windows
                   Rectangle {
                     visible: winCard.isMin
-                    Layout.preferredWidth: minLbl.implicitWidth + 8
-                    Layout.preferredHeight: 15
-                    radius: 4
-                    color: Util.alpha(previewWin.fgColor, 0.12)
+                    Layout.preferredWidth: minLbl.implicitWidth + 10
+                    Layout.preferredHeight: 16
+                    radius: 8
+                    color: previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.08)
                     Text {
                       id: minLbl
                       anchors.centerIn: parent
                       textFormat: Text.PlainText
                       text: "Min"
-                      color: Util.alpha(previewWin.fgColor, 0.72)
+                      color: Util.alpha(previewWin.fgColor, 0.76)
                       font.family: Style.font.family
                       font.pixelSize: 8
+                      font.weight: Font.Medium
                     }
                   }
 
-                  // Direct Windows 11 Close (×) button on preview card
+                  // Direct Close (×) button on preview card
                   Rectangle {
                     Layout.preferredWidth: 20
-                    Layout.preferredHeight: 18
-                    radius: 5
+                    Layout.preferredHeight: 20
+                    radius: 10
                     color: closeCardMouse.pressed
                       ? "#BE123C"
-                      : (closeCardMouse.containsMouse ? "#E11D48" : "transparent")
-                    opacity: (cardMouse.containsMouse || closeCardMouse.containsMouse) ? 1.0 : 0.55
+                      : (closeCardMouse.containsMouse
+                        ? "#E11D48"
+                        : (cardMouse.containsMouse
+                          ? (previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.07))
+                          : "transparent"))
+                    opacity: (cardMouse.containsMouse || closeCardMouse.containsMouse) ? 1.0 : 0.52
                     Behavior on color { ColorAnimation { duration: Style.duration(110) } }
                     Behavior on opacity { NumberAnimation { duration: Style.duration(110) } }
 
@@ -289,7 +359,7 @@ PopupWindow {
                       anchors.centerIn: parent
                       textFormat: Text.PlainText
                       text: "\u00D7"
-                      color: closeCardMouse.containsMouse ? "#FFFFFF" : Util.alpha(previewWin.fgColor, 0.80)
+                      color: closeCardMouse.containsMouse ? "#FFFFFF" : Util.alpha(previewWin.fgColor, 0.84)
                       font.family: Style.font.family
                       font.pixelSize: 12
                     }
@@ -313,11 +383,11 @@ PopupWindow {
                 Rectangle {
                   Layout.fillWidth: true
                   Layout.fillHeight: true
-                  radius: 8
+                  radius: 9
                   clip: true
-                  color: previewWin.darkTheme ? Qt.rgba(0.06, 0.07, 0.09, 0.85) : Qt.rgba(0.88, 0.90, 0.94, 0.85)
+                  color: previewWin.darkTheme ? Qt.rgba(0.05, 0.06, 0.08, 0.88) : Qt.rgba(0.88, 0.90, 0.94, 0.88)
                   border.width: 1
-                  border.color: Util.alpha(previewWin.fgColor, 0.10)
+                  border.color: previewWin.darkTheme ? Qt.rgba(1, 1, 1, 0.12) : Qt.rgba(0, 0, 0, 0.10)
 
                   // Layer 1: Branded fallback (shown only if neither live frame nor cached snapshot is ready)
                   Column {

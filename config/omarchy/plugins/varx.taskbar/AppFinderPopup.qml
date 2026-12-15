@@ -6,9 +6,9 @@ import qs.Commons
 import qs.Commons as Commons
 import "TaskbarModel.js" as Model
 
-// Premium Apple Liquid Glass × Windows 11 Spotlight App Finder.
+// Apple macOS Tahoe Spotlight App Finder with real Snell's Law Liquid Glass refraction.
 // Built on PanelWindow + WlrKeyboardFocus.Exclusive->OnDemand prime (matching Omarchy's
-// KeyboardPanel) so typing into the search input works immediately on every Wayland open!
+// KeyboardPanel) so typing into the search input works immediately on every Wayland open.
 PanelWindow {
   id: finderWin
 
@@ -75,7 +75,7 @@ PanelWindow {
 
   screen: anchorWindow ? anchorWindow.screen : null
   readonly property int screenH: screen ? screen.height : 720
-  readonly property int popupH: Math.min(520, Math.max(340, Math.round(screenH - 120)))
+  readonly property int popupH: Math.min(536, Math.max(350, Math.round(screenH - 120)))
   readonly property int barReserve: taskbarRoot ? taskbarRoot.barSize : 56
 
   visible: open || cardOpacity > 0.01
@@ -109,7 +109,17 @@ PanelWindow {
   readonly property color fgColor: Commons.Color.popups.text
   readonly property color accentColor: Commons.Color.accent
   readonly property bool darkTheme: Util.luminance(bgBase) < 0.45
-  readonly property color surfaceColor: Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : 0.90)
+  readonly property color surfaceColor: (surfaceMode === "glass" && finderBackdrop.ready)
+    ? "transparent"
+    : Qt.rgba(bgBase.r, bgBase.g, bgBase.b, surfaceMode === "opaque" ? 0.98 : (surfaceMode === "glass" ? 0.80 : 0.90))
+
+  // Screen-sized mipmapped wallpaper texture for optical Snell's Law glass refraction
+  WallpaperBackdrop {
+    id: finderBackdrop
+    wallpaperUrl: (finderWin.surfaceMode === "glass" && finderWin.taskbarRoot) ? finderWin.taskbarRoot.wallpaperUrl : ""
+    screenWidth: finderWin.width
+    screenHeight: finderWin.height
+  }
 
   readonly property var categories: [
     { key: "all", label: "All Apps" },
@@ -121,7 +131,7 @@ PanelWindow {
     { key: "tools", label: "Tools" }
   ]
 
-  // Cached app + icon catalog (rebuilds only when installed desktop entries change, never per keystroke!)
+  // Cached app + icon catalog (rebuilds only when installed desktop entries change, never per keystroke)
   readonly property var cachedApps: {
     var raw = DesktopEntries.applications.values
     var out = []
@@ -212,18 +222,29 @@ PanelWindow {
 
     Rectangle {
       id: card
-      width: Math.min(652, Math.max(360, finderWin.width - 28))
+      width: Math.min(660, Math.max(380, finderWin.width - 28))
       height: finderWin.popupH - 16
       anchors.horizontalCenter: parent.horizontalCenter
       anchors.bottom: parent.bottom
-      anchors.bottomMargin: finderWin.barReserve + 12
-      radius: 18
+      anchors.bottomMargin: finderWin.barReserve + 14
+      radius: 20
       color: finderWin.surfaceColor
       border.width: 1
-      border.color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.14)
+      border.color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(1, 1, 1, 0.52)
       opacity: finderWin.cardOpacity
       scale: finderWin.cardScale
       transform: Translate { y: finderWin.cardSlideY }
+
+      // Soft outer dark 1px separation hairline for razor-sharp edges over bright wallpapers
+      Rectangle {
+        anchors.fill: parent
+        anchors.margins: -1
+        z: -1
+        radius: parent.radius + 1
+        color: "transparent"
+        border.width: 1
+        border.color: finderWin.darkTheme ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.12)
+      }
 
       // Absorb clicks inside the card so outside-click MouseArea doesn't dismiss it
       MouseArea {
@@ -231,10 +252,13 @@ PanelWindow {
         acceptedButtons: Qt.AllButtons
       }
 
-      // Liquid Glass shader sheen
+      // Real optical Snell's Law Liquid Glass surface
       LiquidGlassSurface {
         anchors.fill: parent
         visible: finderWin.surfaceMode === "glass"
+        backdropSource: finderBackdrop.textureSource
+        backdropSize: Qt.size(finderBackdrop.width, finderBackdrop.height)
+        backdropOffset: Qt.point(card.x, card.y)
         cornerRadius: parent.radius
         tintColor: finderWin.bgBase
         accentColor: finderWin.accentColor
@@ -243,7 +267,7 @@ PanelWindow {
         glowWeight: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassGlow : 0.26
         noiseAmount: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassNoise : 0.030
         squirclePower: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassPower : 3.2
-        cornerLight: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassCornerLight : 0.55
+        cornerLight: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassCornerLight : 0.60
       }
 
       // Blurred mode sheen
@@ -252,7 +276,7 @@ PanelWindow {
         radius: parent.radius
         visible: finderWin.surfaceMode !== "opaque" && finderWin.surfaceMode !== "glass"
         gradient: Gradient {
-          GradientStop { position: 0.0; color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.35) }
+          GradientStop { position: 0.0; color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.36) }
           GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, 0.02) }
           GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.08) }
         }
@@ -263,10 +287,10 @@ PanelWindow {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: 22
-        anchors.rightMargin: 22
+        anchors.leftMargin: 24
+        anchors.rightMargin: 24
         height: 1
-        color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.32) : Qt.rgba(1, 1, 1, 0.65)
+        color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.34) : Qt.rgba(1, 1, 1, 0.72)
       }
 
       ColumnLayout {
@@ -274,30 +298,36 @@ PanelWindow {
         anchors.margins: 18
         spacing: 12
 
-        // --- Spotlight Search Bar ---
+        // --- macOS Tahoe Pill Spotlight Search Field ---
         Rectangle {
           Layout.fillWidth: true
-          Layout.preferredHeight: 42
-          radius: 12
-          color: Util.alpha(finderWin.fgColor, 0.07)
-          border.width: 1
+          Layout.preferredHeight: 44
+          radius: 14
+          color: finderWin.darkTheme
+            ? (searchInput.activeFocus ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.07))
+            : (searchInput.activeFocus ? Qt.rgba(0, 0, 0, 0.06) : Qt.rgba(0, 0, 0, 0.04))
+          border.width: searchInput.activeFocus ? 1.5 : 1
           border.color: searchInput.activeFocus
-            ? Util.alpha(finderWin.accentColor, 0.65)
-            : Util.alpha(finderWin.fgColor, 0.14)
+            ? Util.alpha(finderWin.accentColor, 0.74)
+            : (finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(0, 0, 0, 0.12))
+          Behavior on color { ColorAnimation { duration: Style.duration(140) } }
           Behavior on border.color { ColorAnimation { duration: Style.duration(140) } }
 
           RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 14
+            anchors.leftMargin: 15
             anchors.rightMargin: 12
             spacing: 10
 
             Text {
               textFormat: Text.PlainText
               text: "\u{F0349}"
-              color: finderWin.accentColor
+              color: searchInput.activeFocus
+                ? finderWin.accentColor
+                : Util.alpha(finderWin.fgColor, 0.62)
               font.family: Style.font.family
               font.pixelSize: 16
+              Behavior on color { ColorAnimation { duration: Style.duration(140) } }
             }
 
             Item {
@@ -308,8 +338,8 @@ PanelWindow {
                 visible: searchInput.text.length === 0
                 anchors.verticalCenter: parent.verticalCenter
                 textFormat: Text.PlainText
-                text: "Search apps, tools, and utilities..."
-                color: Util.alpha(finderWin.fgColor, 0.45)
+                text: "Spotlight Search"
+                color: Util.alpha(finderWin.fgColor, 0.44)
                 font.family: Style.font.family
                 font.pixelSize: Style.font.body + 1
               }
@@ -358,25 +388,31 @@ PanelWindow {
               }
             }
 
-            // Clear button (clears searchInput.text directly without breaking any binding)
+            // Subtle circular clear button when query is non-empty
             Item {
               visible: searchInput.text.length > 0
-              Layout.preferredWidth: 22
-              Layout.preferredHeight: 22
+              Layout.preferredWidth: 20
+              Layout.preferredHeight: 20
 
               Rectangle {
                 anchors.fill: parent
-                radius: 11
-                color: clearMouse.containsMouse ? Util.alpha(finderWin.fgColor, 0.16) : "transparent"
+                radius: 10
+                color: clearMouse.pressed
+                  ? Util.alpha(finderWin.fgColor, 0.26)
+                  : (clearMouse.containsMouse ? Util.alpha(finderWin.fgColor, 0.18) : Util.alpha(finderWin.fgColor, 0.10))
+                Behavior on color { ColorAnimation { duration: Style.duration(110) } }
               }
+
               Text {
                 anchors.centerIn: parent
                 textFormat: Text.PlainText
-                text: "\u{F0156}"
-                color: Util.alpha(finderWin.fgColor, 0.72)
+                text: "×"
+                color: Util.alpha(finderWin.fgColor, 0.80)
                 font.family: Style.font.family
-                font.pixelSize: 12
+                font.pixelSize: 13
+                font.bold: true
               }
+
               MouseArea {
                 id: clearMouse
                 anchors.fill: parent
@@ -391,48 +427,60 @@ PanelWindow {
           }
         }
 
-        // --- Category Filter Pills ---
-        Row {
+        // --- Apple Segmented / Pill Category Bar ---
+        Rectangle {
           Layout.fillWidth: true
-          spacing: 6
+          Layout.preferredHeight: 34
+          radius: 11
+          color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(0, 0, 0, 0.04)
+          border.width: 1
+          border.color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.08)
 
-          Repeater {
-            model: finderWin.categories
+          RowLayout {
+            anchors.fill: parent
+            anchors.margins: 3
+            spacing: 3
 
-            delegate: Rectangle {
-              required property var modelData
-              readonly property bool selected: finderWin.activeCategory === modelData.key
+            Repeater {
+              model: finderWin.categories
 
-              height: 28
-              width: catText.implicitWidth + 20
-              radius: 14
-              color: selected
-                ? Util.alpha(finderWin.accentColor, 0.24)
-                : (catMouse.containsMouse ? Util.alpha(finderWin.fgColor, 0.10) : Util.alpha(finderWin.fgColor, 0.05))
-              border.width: 1
-              border.color: selected ? Util.alpha(finderWin.accentColor, 0.55) : Util.alpha(finderWin.fgColor, 0.10)
-              Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+              delegate: Rectangle {
+                required property var modelData
+                readonly property bool selected: finderWin.activeCategory === modelData.key
 
-              Text {
-                id: catText
-                anchors.centerIn: parent
-                textFormat: Text.PlainText
-                text: modelData.label
-                color: selected ? finderWin.fgColor : Util.alpha(finderWin.fgColor, 0.78)
-                font.family: Style.font.family
-                font.pixelSize: Style.font.caption
-                font.bold: selected
-              }
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: selected
+                  ? (finderWin.darkTheme ? Util.alpha(finderWin.fgColor, 0.16) : Qt.rgba(1, 1, 1, 0.72))
+                  : (catMouse.containsMouse ? Util.alpha(finderWin.fgColor, 0.08) : "transparent")
+                border.width: selected ? 1 : 0
+                border.color: selected
+                  ? (finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.08))
+                  : "transparent"
+                Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
 
-              MouseArea {
-                id: catMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                  finderWin.activeCategory = modelData.key
-                  finderWin.selectedIndex = 0
-                  searchInput.forceActiveFocus()
+                Text {
+                  id: catText
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: modelData.label
+                  color: selected ? finderWin.fgColor : Util.alpha(finderWin.fgColor, 0.72)
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.caption
+                  font.weight: selected ? Font.DemiBold : Font.Normal
+                }
+
+                MouseArea {
+                  id: catMouse
+                  anchors.fill: parent
+                  hoverEnabled: true
+                  cursorShape: Qt.PointingHandCursor
+                  onClicked: {
+                    finderWin.activeCategory = modelData.key
+                    finderWin.selectedIndex = 0
+                    searchInput.forceActiveFocus()
+                  }
                 }
               }
             }
@@ -449,7 +497,7 @@ PanelWindow {
             anchors.fill: parent
             clip: true
             cellWidth: Math.floor(width / 5)
-            cellHeight: 94
+            cellHeight: 90
             boundsBehavior: Flickable.StopAtBounds
             model: finderWin.filteredApps
 
@@ -463,42 +511,46 @@ PanelWindow {
               height: appGrid.cellHeight
 
               Rectangle {
+                id: tileBg
                 anchors.fill: parent
                 anchors.margins: 4
-                radius: 12
+                radius: 13
                 color: tileMouse.pressed
-                  ? Util.alpha(finderWin.accentColor, 0.25)
-                  : (tileMouse.containsMouse || tile.isSelected
-                    ? Util.alpha(finderWin.fgColor, 0.10)
-                    : "transparent")
+                  ? Util.alpha(finderWin.accentColor, 0.26)
+                  : (tileMouse.containsMouse
+                    ? (finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.06))
+                    : (tile.isSelected
+                      ? Util.alpha(finderWin.accentColor, 0.16)
+                      : "transparent"))
                 border.width: (tileMouse.containsMouse || tile.isSelected) ? 1 : 0
                 border.color: tile.isSelected
-                  ? Util.alpha(finderWin.accentColor, 0.48)
-                  : Util.alpha(finderWin.fgColor, 0.14)
-                Behavior on color { ColorAnimation { duration: Style.duration(120) } }
+                  ? Util.alpha(finderWin.accentColor, 0.52)
+                  : (finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.08))
+                scale: tileMouse.pressed ? 0.96 : (tileMouse.containsMouse ? 1.04 : 1.0)
+                Behavior on color { ColorAnimation { duration: Style.duration(120); easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutBack; easing.overshoot: 1.15 } }
 
+                // Subtle pin indicator dot
                 Rectangle {
                   visible: tile.modelData.pinned
                   anchors.top: parent.top
                   anchors.right: parent.right
                   anchors.margins: 7
-                  width: 6
-                  height: 6
-                  radius: 3
+                  width: 5
+                  height: 5
+                  radius: 2.5
                   color: finderWin.accentColor
                 }
 
                 Column {
                   anchors.centerIn: parent
-                  spacing: 6
-                  width: parent.width - 12
+                  spacing: 7
+                  width: parent.width - 14
 
                   Item {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width: 42
-                    height: 42
-                    scale: tileMouse.pressed ? 0.90 : (tileMouse.containsMouse ? 1.08 : 1.0)
-                    Behavior on scale { NumberAnimation { duration: Style.duration(150); easing.type: Easing.OutCubic } }
+                    width: 36
+                    height: 36
 
                     Image {
                       id: gridIcon
@@ -513,7 +565,7 @@ PanelWindow {
 
                     Rectangle {
                       anchors.fill: parent
-                      radius: 11
+                      radius: 10
                       visible: gridIcon.status !== Image.Ready
                       color: Util.alpha(finderWin.accentColor, 0.22)
                       border.width: 1
@@ -525,7 +577,7 @@ PanelWindow {
                         text: Model.monogram(tile.modelData.name, tile.modelData.id)
                         color: finderWin.fgColor
                         font.family: Style.font.family
-                        font.pixelSize: 16
+                        font.pixelSize: 14
                         font.bold: true
                       }
                     }
@@ -537,9 +589,12 @@ PanelWindow {
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
                     text: tile.modelData.name
-                    color: Util.alpha(finderWin.fgColor, 0.92)
+                    color: (tileMouse.containsMouse || tile.isSelected)
+                      ? finderWin.fgColor
+                      : Util.alpha(finderWin.fgColor, 0.88)
                     font.family: Style.font.family
                     font.pixelSize: Style.font.caption
+                    font.weight: tile.isSelected ? Font.Medium : Font.Normal
                   }
                 }
 
@@ -589,15 +644,15 @@ PanelWindow {
           }
         }
 
-        // --- Footer Hint Strip (RowLayout — zero magic spacers) ---
+        // --- Footer Hint Strip ---
         RowLayout {
           Layout.fillWidth: true
-          Layout.preferredHeight: 20
+          Layout.preferredHeight: 18
 
           Text {
             textFormat: Text.PlainText
             text: finderWin.statusToast !== "" ? finderWin.statusToast : (finderWin.filteredApps.length + " apps")
-            color: finderWin.statusToast !== "" ? finderWin.accentColor : Util.alpha(finderWin.fgColor, 0.55)
+            color: finderWin.statusToast !== "" ? finderWin.accentColor : Util.alpha(finderWin.fgColor, 0.54)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption - 1
             font.bold: finderWin.statusToast !== ""
@@ -607,8 +662,8 @@ PanelWindow {
 
           Text {
             textFormat: Text.PlainText
-            text: "Enter: Launch   •   Right-Click: Pin / Unpin   •   Esc: Close"
-            color: Util.alpha(finderWin.fgColor, 0.48)
+            text: "Return: Launch   •   Right-Click: Pin   •   Esc: Close"
+            color: Util.alpha(finderWin.fgColor, 0.46)
             font.family: Style.font.family
             font.pixelSize: Style.font.caption - 1
           }
