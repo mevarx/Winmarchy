@@ -727,20 +727,33 @@ PanelWindow {
         anchors.centerIn: parent
         spacing: 11
 
-        // CPU
+        // CPU (Eww-inspired crisp vector chip + inline 3px live bar)
         Row {
-          spacing: 4
-          Text {
+          spacing: 5
+          UiIcon {
             anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: "\u{F035B}"
+            name: "cpu"
+            width: 13
+            height: 13
             color: (topWin.metrics && topWin.metrics.cpuPercent > 85) ? topWin.urgentColor : topWin.accentColor
-            font.family: Style.font.family
-            font.pixelSize: 12
+          }
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24
+            height: 3
+            radius: 1.5
+            color: Util.alpha(topWin.fgColor, 0.16)
+            Rectangle {
+              height: parent.height
+              radius: 1.5
+              width: Math.max(3, parent.width * ((topWin.metrics ? topWin.metrics.cpuPercent : 0) / 100.0))
+              color: (topWin.metrics && topWin.metrics.cpuPercent > 85) ? topWin.urgentColor : topWin.accentColor
+              Behavior on width { NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic } }
+            }
           }
           Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: 30
+            width: 28
             horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
             text: (topWin.metrics ? topWin.metrics.cpuPercent : 0) + "%"
@@ -751,20 +764,33 @@ PanelWindow {
           }
         }
 
-        // RAM
+        // RAM (Eww-inspired crisp memory icon + inline 3px live bar)
         Row {
-          spacing: 4
-          Text {
+          spacing: 5
+          UiIcon {
             anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: "\u{F061A}"
+            name: "ram"
+            width: 13
+            height: 13
             color: (topWin.metrics && topWin.metrics.ramPercent > 85) ? topWin.urgentColor : "#34D399"
-            font.family: Style.font.family
-            font.pixelSize: 12
+          }
+          Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 24
+            height: 3
+            radius: 1.5
+            color: Util.alpha(topWin.fgColor, 0.16)
+            Rectangle {
+              height: parent.height
+              radius: 1.5
+              width: Math.max(3, parent.width * ((topWin.metrics ? topWin.metrics.ramPercent : 0) / 100.0))
+              color: (topWin.metrics && topWin.metrics.ramPercent > 85) ? topWin.urgentColor : "#34D399"
+              Behavior on width { NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic } }
+            }
           }
           Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: 30
+            width: 28
             horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
             text: (topWin.metrics ? topWin.metrics.ramPercent : 0) + "%"
@@ -779,17 +805,16 @@ PanelWindow {
         Row {
           visible: topWin.metrics && topWin.metrics.tempCelsius > 0
           spacing: 3
-          Text {
+          UiIcon {
             anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: "\u{F050F}"
+            name: "temp"
+            width: 13
+            height: 13
             color: (topWin.metrics && topWin.metrics.tempCelsius > 80) ? topWin.urgentColor : "#FBBF24"
-            font.family: Style.font.family
-            font.pixelSize: 12
           }
           Text {
             anchors.verticalCenter: parent.verticalCenter
-            width: 32
+            width: 30
             horizontalAlignment: Text.AlignRight
             textFormat: Text.PlainText
             text: (topWin.metrics ? topWin.metrics.tempCelsius : 0) + "°C"
@@ -1007,14 +1032,12 @@ PanelWindow {
         Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
-        Text {
+        UiIcon {
           anchors.centerIn: parent
-          textFormat: Text.PlainText
-          text: "\u{F09A4}"
-          color: topWin.notesOpen ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.80)
-          font.family: Style.font.family
-          font.pixelSize: 13
-          Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+          name: "notes"
+          width: 13
+          height: 13
+          color: topWin.notesOpen ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.84)
         }
 
         MouseArea {
@@ -1044,14 +1067,12 @@ PanelWindow {
         Behavior on color { ColorAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: Style.duration(110); easing.type: Easing.OutCubic } }
 
-        Text {
+        UiIcon {
           anchors.centerIn: parent
-          textFormat: Text.PlainText
-          text: "\u{F062E}"
-          color: controlCenter.open ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.82)
-          font.family: Style.font.family
-          font.pixelSize: 13
-          Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+          name: "sliders"
+          width: 14
+          height: 14
+          color: controlCenter.open ? topWin.accentColor : Util.alpha(topWin.fgColor, 0.86)
         }
 
         MouseArea {
@@ -1094,13 +1115,12 @@ PanelWindow {
           anchors.centerIn: parent
           spacing: 5
 
-          Text {
+          UiIcon {
             anchors.verticalCenter: parent.verticalCenter
-            textFormat: Text.PlainText
-            text: "\u{F0379}"
+            name: "desktop"
+            width: 13
+            height: 13
             color: topWin.accentColor
-            font.family: Style.font.family
-            font.pixelSize: 12
           }
           Text {
             anchors.verticalCenter: parent.verticalCenter

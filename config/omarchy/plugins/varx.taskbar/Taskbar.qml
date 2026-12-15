@@ -1216,16 +1216,14 @@ Item {
                   Behavior on color { ColorAnimation { duration: Style.duration(130) } }
                 }
 
-                Text {
+                UiIcon {
                   anchors.centerIn: parent
-                  textFormat: Text.PlainText
-                  text: "\u{F0349}"
-                  color: (searchMouse.containsMouse || appFinder.open) ? root.accent : Util.alpha(root.foreground, 0.86)
-                  font.family: root.fontFamily
-                  font.pixelSize: root.compact ? 15 : 16
-                  scale: searchMouse.pressed ? 0.92 : 1.0
-                  Behavior on scale { NumberAnimation { duration: Style.duration(120) } }
-                  Behavior on color { ColorAnimation { duration: Style.duration(130) } }
+                  name: "search"
+                  width: root.compact ? 15 : 16
+                  height: root.compact ? 15 : 16
+                  color: (searchMouse.containsMouse || appFinder.open) ? root.accent : Util.alpha(root.foreground, 0.88)
+                  scale: searchMouse.pressed ? 0.92 : (searchMouse.containsMouse ? 1.08 : 1.0)
+                  Behavior on scale { NumberAnimation { duration: Style.duration(130); easing.type: Easing.OutCubic } }
                 }
 
                 MouseArea {
