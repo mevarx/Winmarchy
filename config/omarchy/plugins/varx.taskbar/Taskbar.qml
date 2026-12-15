@@ -186,10 +186,35 @@ Item {
   readonly property string surfaceMode: taskbarSettings.surfaceMode
   readonly property real glassOpacity: taskbarSettings.glassOpacity
   readonly property real glassRefraction: taskbarSettings.glassRefraction
+  readonly property real glassDispersion: taskbarSettings.glassDispersion
+  readonly property real glassBlur: taskbarSettings.glassBlur
   readonly property real glassGlow: taskbarSettings.glassGlow
   readonly property real glassNoise: taskbarSettings.glassNoise
   readonly property real glassPower: taskbarSettings.glassPower
   readonly property real glassCornerLight: taskbarSettings.glassCornerLight
+
+  // Live Omarchy wallpaper path watcher for real Snell's Law Liquid Glass refraction
+  property string wallpaperUrl: ""
+  Process {
+    id: wallpaperProbe
+    command: ["sh", "-c", "readlink -f \"${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/current/background\" 2>/dev/null || true"]
+    stdout: StdioCollector {
+      onStreamFinished: {
+        var p = String(text || "").trim()
+        if (p && p.indexOf("/") === 0 && !/\.(mp4|mkv|webm|mov)$/i.test(p)) {
+          var url = "file://" + p
+          if (root.wallpaperUrl !== url) root.wallpaperUrl = url
+        }
+      }
+    }
+  }
+  Timer {
+    interval: 3500
+    repeat: true
+    running: root.surfaceMode === "glass"
+    triggeredOnStart: true
+    onTriggered: if (!wallpaperProbe.running) wallpaperProbe.running = true
+  }
   readonly property string hideMode: taskbarSettings.hideMode
   readonly property string topBarHideMode: taskbarSettings.topBarHideMode
   readonly property string alignment: taskbarSettings.alignment
@@ -225,12 +250,14 @@ Item {
 
   function resetGlassDefaults() {
     updateSetting({
-      glassOpacity: 0.26,
-      glassRefraction: 0.50,
-      glassGlow: 0.28,
-      glassNoise: 0.030,
+      glassOpacity: 0.22,
+      glassRefraction: 0.65,
+      glassDispersion: 0.48,
+      glassBlur: 4.5,
+      glassGlow: 0.32,
+      glassNoise: 0.025,
       glassPower: 3.2,
-      glassCornerLight: 0.55
+      glassCornerLight: 0.65
     })
   }
 
@@ -864,19 +891,31 @@ Item {
             }
           }
 
-          // Real-time Liquid Glass SDF Refraction Shader (Glass mode)
+          WallpaperBackdrop {
+            id: barWallpaper
+            wallpaperUrl: root.surfaceMode === "glass" ? root.wallpaperUrl : ""
+            screenWidth: barWindow.screen ? barWindow.screen.width : 1280
+            screenHeight: barWindow.screen ? barWindow.screen.height : 720
+          }
+
+          // Real-time True Optical Liquid Glass Snell's Law Refraction Shader (Glass mode)
           LiquidGlassSurface {
             anchors.fill: parent
             visible: root.surfaceMode === "glass"
+            backdropSource: barWallpaper.textureSource
+            backdropSize: Qt.size(barWallpaper.screenWidth, barWallpaper.screenHeight)
+            backdropOffset: Qt.point(barFrame.x, (barWindow.screen ? barWindow.screen.height : 720) - barWindow.height + barFrame.y)
             cornerRadius: parent.radius
             tintColor: root.background
             accentColor: root.accent
             tintAlpha: root.glassOpacity
             refraction: root.glassRefraction
+            dispersion: root.glassDispersion
+            blurPx: root.glassBlur
             glowWeight: root.glassGlow
             noiseAmount: root.glassNoise
             squirclePower: root.glassPower
-            cornerLight: root.floating ? root.glassCornerLight : (root.glassCornerLight * 0.35)
+            cornerLight: root.floating ? root.glassCornerLight : (root.glassCornerLight * 0.45)
           }
 
           // Blurred mode: serene Windows 11 Acrylic sheen

@@ -13,12 +13,14 @@ var STAND_INS = [
 function defaultSettings() {
   return {
     surfaceMode: "glass",
-    glassOpacity: 0.26,
-    glassRefraction: 0.50,
-    glassGlow: 0.28,
-    glassNoise: 0.030,
+    glassOpacity: 0.22,
+    glassRefraction: 0.65,
+    glassDispersion: 0.48,
+    glassBlur: 4.5,
+    glassGlow: 0.32,
+    glassNoise: 0.025,
     glassPower: 3.2,
-    glassCornerLight: 0.55,
+    glassCornerLight: 0.65,
     hideMode: "autohide",
     topBarHideMode: "locked",
     alignment: "center",
@@ -87,8 +89,10 @@ function normalizeSettings(raw) {
 
   return {
     surfaceMode: surface,
-    glassOpacity: clampFloat(raw.glassOpacity, 0.08, 0.72, def.glassOpacity),
+    glassOpacity: clampFloat(raw.glassOpacity, 0.05, 0.72, def.glassOpacity),
     glassRefraction: clampFloat(raw.glassRefraction, 0.0, 1.0, def.glassRefraction),
+    glassDispersion: clampFloat(raw.glassDispersion, 0.0, 1.0, def.glassDispersion),
+    glassBlur: clampFloat(raw.glassBlur, 0.0, 16.0, def.glassBlur),
     glassGlow: clampFloat(raw.glassGlow, 0.0, 0.60, def.glassGlow),
     glassNoise: clampFloat(raw.glassNoise, 0.0, 0.15, def.glassNoise),
     glassPower: clampFloat(raw.glassPower, 2.0, 5.0, def.glassPower),

@@ -90,6 +90,13 @@ PanelWindow {
     right: true
   }
 
+  WallpaperBackdrop {
+    id: desktopWallpaper
+    wallpaperUrl: (desktopWin.surfaceMode === "glass" && desktopWin.taskbarRoot) ? desktopWin.taskbarRoot.wallpaperUrl : ""
+    screenWidth: desktopWin.width > 0 ? desktopWin.width : 1280
+    screenHeight: desktopWin.height > 0 ? desktopWin.height : 720
+  }
+
   // Wallpaper Right-Click Catcher (Top-Layer Windows Desktop Context Menu)
   // + Double-Left-Click anywhere on empty desktop -> minimize mini windows / Show Desktop toggle!
   MouseArea {
@@ -149,19 +156,25 @@ PanelWindow {
     Behavior on border.color { ColorAnimation { duration: Style.duration(150) } }
     Behavior on scale { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
 
-    // Real-time Liquid Glass SDF Refraction Shader (Glass mode)
+    // Real-time True Optical Liquid Glass Shader: refracts & magnifies the actual wallpaper
+    // underneath this card live as you drag it across the desktop!
     LiquidGlassSurface {
       visible: desktopWin.surfaceMode === "glass"
       anchors.fill: parent
+      backdropSource: desktopWallpaper.textureSource
+      backdropSize: Qt.size(desktopWallpaper.screenWidth, desktopWallpaper.screenHeight)
+      backdropOffset: Qt.point(dragCard.x, dragCard.y)
       cornerRadius: parent.radius
       tintColor: desktopWin.bgBase
       accentColor: desktopWin.accentColor
-      tintAlpha: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassOpacity : 0.26
-      refraction: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassRefraction : 0.48
-      glowWeight: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassGlow : 0.26
-      noiseAmount: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassNoise : 0.030
+      tintAlpha: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassOpacity : 0.22
+      refraction: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassRefraction : 0.65
+      dispersion: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassDispersion : 0.48
+      blurPx: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassBlur : 4.5
+      glowWeight: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassGlow : 0.32
+      noiseAmount: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassNoise : 0.025
       squirclePower: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassPower : 3.2
-      cornerLight: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassCornerLight : 0.55
+      cornerLight: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassCornerLight : 0.65
     }
 
     // Blurred mode: soft acrylic sheen

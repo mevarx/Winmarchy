@@ -584,9 +584,30 @@ PopupWindow {
                 label: "Refraction"
                 minVal: 0.0
                 maxVal: 1.0
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.48
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.65
                 onAdjusted: function(v) {
                   if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassRefraction: Number(v.toFixed(2)) })
+                }
+              }
+
+              GlassSlider {
+                label: "Dispersion"
+                minVal: 0.0
+                maxVal: 1.0
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassDispersion : 0.48
+                onAdjusted: function(v) {
+                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassDispersion: Number(v.toFixed(2)) })
+                }
+              }
+
+              GlassSlider {
+                label: "Optical Blur"
+                minVal: 0.0
+                maxVal: 16.0
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassBlur : 4.5
+                valueText: value.toFixed(1) + "px"
+                onAdjusted: function(v) {
+                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassBlur: Number(v.toFixed(1)) })
                 }
               }
 

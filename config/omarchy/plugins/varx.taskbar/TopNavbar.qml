@@ -401,19 +401,31 @@ PanelWindow {
       }
     }
 
-    // Real-time Liquid Glass SDF Refraction Shader (Glass mode)
+    WallpaperBackdrop {
+      id: topWallpaper
+      wallpaperUrl: (topWin.surfaceMode === "glass" && topWin.taskbarRoot) ? topWin.taskbarRoot.wallpaperUrl : ""
+      screenWidth: topWin.screen ? topWin.screen.width : 1280
+      screenHeight: topWin.screen ? topWin.screen.height : 720
+    }
+
+    // Real-time True Optical Liquid Glass Snell's Law Refraction Shader (Glass mode)
     LiquidGlassSurface {
       anchors.fill: parent
       visible: topWin.surfaceMode === "glass"
+      backdropSource: topWallpaper.textureSource
+      backdropSize: Qt.size(topWallpaper.screenWidth, topWallpaper.screenHeight)
+      backdropOffset: Qt.point(topBarSurface.x, topBarSurface.y)
       cornerRadius: parent.radius
       tintColor: topWin.bgBase
       accentColor: topWin.accentColor
-      tintAlpha: topWin.taskbarRoot ? topWin.taskbarRoot.glassOpacity : 0.26
-      refraction: topWin.taskbarRoot ? topWin.taskbarRoot.glassRefraction : 0.48
-      glowWeight: topWin.taskbarRoot ? topWin.taskbarRoot.glassGlow : 0.26
-      noiseAmount: topWin.taskbarRoot ? topWin.taskbarRoot.glassNoise : 0.030
+      tintAlpha: topWin.taskbarRoot ? topWin.taskbarRoot.glassOpacity : 0.22
+      refraction: topWin.taskbarRoot ? topWin.taskbarRoot.glassRefraction : 0.65
+      dispersion: topWin.taskbarRoot ? topWin.taskbarRoot.glassDispersion : 0.48
+      blurPx: topWin.taskbarRoot ? topWin.taskbarRoot.glassBlur : 4.5
+      glowWeight: topWin.taskbarRoot ? topWin.taskbarRoot.glassGlow : 0.32
+      noiseAmount: topWin.taskbarRoot ? topWin.taskbarRoot.glassNoise : 0.025
       squirclePower: topWin.taskbarRoot ? topWin.taskbarRoot.glassPower : 3.2
-      cornerLight: topWin.isFloatingBar ? (topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.55) : ((topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.55) * 0.35)
+      cornerLight: topWin.isFloatingBar ? (topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.65) : ((topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.65) * 0.45)
     }
 
     // Blurred mode: serene Windows 11 Acrylic sheen
