@@ -18,6 +18,19 @@ o.rebind("SUPER + M", "Minimize window to taskbar", home .. "/.local/bin/varx-wi
 -- (preserves normal word-selection double-click and SUPER + Drag window moving).
 o.rebind("ALT + mouse:272", "Double-tap mini window to minimize", home .. "/.local/bin/varx-mini-doubletap")
 
+-- Smart window size stepping (Halo-inspired: 54% -> 70% -> 85% -> Full-Screen):
+o.rebind("SUPER + EQUAL", "Step window size up", home .. "/.local/bin/varx-window-snap step-up")
+o.rebind("SUPER + MINUS", "Step window size down", home .. "/.local/bin/varx-window-snap step-down")
+
+-- Send active window to workspace 1-9 silently (stay on current workspace):
+for ws = 1, 9 do
+  o.rebind("SUPER + CTRL + " .. tostring(ws), "Send window silently to workspace " .. tostring(ws), o.workspaces.move_window(ws, false))
+end
+
+-- Live Keybind Cheat Sheet & Quick System Commands (Halo-inspired):
+o.rebind("SUPER + F1", "Winmarchy Keybind Cheat Sheet", { tui = home .. "/.local/bin/varx-keyhelp", focus = true })
+o.rebind("SUPER + X", "Winmarchy Quick Commands", { tui = home .. "/.local/bin/varx-quick", focus = true })
+
 -- Authentic Windows 11 muscle-memory shortcuts:
 o.rebind("SUPER + D", "Show / restore desktop (Win + D)", home .. "/.local/bin/varx-show-desktop")
 o.rebind("SUPER + E", "Open File Explorer (Win + E)", "omarchy-launch-files")

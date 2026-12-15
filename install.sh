@@ -58,13 +58,20 @@ for f in hyprland.lua looknfeel.lua bindings.lua; do
   ok "Installed ~/.config/hypr/$f"
 done
 
-# 4. Install Omarchy shell full-bar plugin (varx.taskbar)
+# 4. Install Omarchy shell full-bar plugin (varx.taskbar) & Winmarchy Halo theme
 info "Installing varx.taskbar Omarchy shell plugin..."
-mkdir -p "$HOME/.config/omarchy/plugins"
+mkdir -p "$HOME/.config/omarchy/plugins" "$HOME/.config/omarchy/themes"
 backup_if_exists "$HOME/.config/omarchy/plugins/varx.taskbar"
 rm -rf "$HOME/.config/omarchy/plugins/varx.taskbar"
 cp -r "$REPO_DIR/config/omarchy/plugins/varx.taskbar" "$HOME/.config/omarchy/plugins/varx.taskbar"
 ok "Installed ~/.config/omarchy/plugins/varx.taskbar"
+
+if [[ -d "$REPO_DIR/config/omarchy/themes/winmarchy-halo" ]]; then
+  backup_if_exists "$HOME/.config/omarchy/themes/winmarchy-halo"
+  rm -rf "$HOME/.config/omarchy/themes/winmarchy-halo"
+  cp -r "$REPO_DIR/config/omarchy/themes/winmarchy-halo" "$HOME/.config/omarchy/themes/winmarchy-halo"
+  ok "Installed ~/.config/omarchy/themes/winmarchy-halo (theme + 4 curated wallpapers)"
+fi
 
 # 5. Install Win11-Fluent Hyprcursor + Xcursor theme
 info "Installing Win11-Fluent cursor theme..."
@@ -136,7 +143,8 @@ if command -v omarchy >/dev/null 2>&1; then
   omarchy plugin validate "$HOME/.config/omarchy/plugins/varx.taskbar" && ok "Plugin validated"
   omarchy dock visibility off >/dev/null 2>&1 || true
   omarchy bar use varx.taskbar >/dev/null 2>&1 || true
-  ok "Disabled stock dock & activated varx.taskbar"
+  omarchy theme set winmarchy-halo >/dev/null 2>&1 || true
+  ok "Disabled stock dock, activated varx.taskbar & applied Winmarchy Halo theme"
 fi
 
 if command -v hyprctl >/dev/null 2>&1; then

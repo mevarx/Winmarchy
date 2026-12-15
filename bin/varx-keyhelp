@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Winmarchy Live Keybind Cheat Sheet (SUPER + F1) — inspired by halo-hyprland.
+
+Reads ~/.config/hypr/bindings.lua live and renders a crisp, categorized cheat sheet.
+"""
+
+import os
+import re
+import sys
+
+BINDINGS_FILE = os.path.expanduser("~/.config/hypr/bindings.lua")
+BOLD = "\033[1m"
+CYAN = "\033[1;36m"
+DIM = "\033[2m"
+RESET = "\033[0m"
+
+
+def parse_bindings(path: str):
+    entries = []
+    if not os.path.exists(path):
+        return entries
+    pat = re.compile(r'o\.(?:re)?bind\(\s*"([^"]+)"\s*,\s*"([^"]+)"')
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            m = pat.search(line)
+            if m:
+                entries.append((m.group(1), m.group(2)))
+    return entries
+
+
+def main():
+    entries = parse_bindings(BINDINGS_FILE)
+    print(f"\n  {CYAN}{BOLD}WINMARCHY — LIVE KEYBIND CHEAT SHEET{RESET}")
+    print(f"  {DIM}─────────────────────────────────────────────────────────────{RESET}\n")
+    for keys, desc in entries:
+        print(f"  {BOLD}{keys:<24}{RESET}  {desc}")
+    print(f"\n  {BOLD}{'SUPER + CTRL + 1..9':<24}{RESET}  Send active window to workspace silently")
+    print(f"  {BOLD}{'Double-Click Bar':<24}{RESET}  Toggle Auto-Hide ↔ Locked (Top or Bottom)")
+    print(f"  {BOLD}{'Double-Click Wallpaper':<24}{RESET}  Minimize open mini windows / Show Desktop")
+    print(f"  {BOLD}{'Hover Maximize (□)':<24}{RESET}  Windows 11 Pro 6-Blueprint Snap Layouts")
+    print(f"\n  {DIM}Press any key or Esc to close...{RESET}", end="", flush=True)
+    try:
+        import termios
+        import tty
+        fd = sys.stdin.fileno()
+        old = termios.tcgetattr(fd)
+        try:
+            tty.setraw(fd)
+            sys.stdin.read(1)
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old)
+    except Exception:
+        input()
+
+
+if __name__ == "__main__":
+    main()

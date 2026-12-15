@@ -94,6 +94,10 @@ The installer automatically backs up your existing Hyprland, GTK, Firefox, and p
 | `Super + ←` / `→` | Aero Snap window to left / right 50% half (or cycle quarters) |
 | `Super + ↑` | Stack full-screen (`varx-maximized`) or snap half into top quarter |
 | `Super + ↓` | Restore full-screen to mini layout, snap bottom quarter, or minimize |
+| `Super + =` / `-` | Step floating window size up / down (`54% → 70% → 85% → Full-Screen`) |
+| `Super + Ctrl + 1–9` | Send active window to workspace silently (stay on current workspace) |
+| `Super + F1` | Open Live Keybind Cheat Sheet (`varx-keyhelp`) |
+| `Super + X` | Open Quick System Commands palette (`varx-quick`) |
 | `Super + M` | Minimize active window to taskbar (captures hover preview snapshot) |
 | `Super + D` | Show Desktop / Restore Desktop toggle |
 | `Super + E` | Open File Explorer |

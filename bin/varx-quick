@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Winmarchy Quick System Commands Palette (SUPER + X) — inspired by halo-hyprland.
+set -euo pipefail
+
+ITEMS=$(cat <<'EOF'
+Cycle Wallpaper (Next)       | omarchy theme bg next
+Switch Omarchy Theme         | omarchy theme switcher
+Reload Hyprland Config       | hyprctl reload && omarchy-notification-send 'Hyprland' 'Configuration reloaded'
+Restart Omarchy Shell        | omarchy restart shell
+Restart Audio (PipeWire)     | systemctl --user restart pipewire pipewire-pulse wireplumber && omarchy-notification-send 'Audio' 'PipeWire restarted'
+Toggle Night Light           | omarchy toggle nightlight
+Toggle Stay Awake            | omarchy toggle idle toggle
+Open Task Manager (btop)     | omarchy-launch-or-focus-tui btop
+Keybind Cheat Sheet          | ~/.local/bin/varx-keyhelp
+System Lock                  | omarchy system lock
+EOF
+)
+
+if command -v fzf >/dev/null 2>&1; then
+  CHOICE=$(printf '%s\n' "$ITEMS" | fzf --prompt="Winmarchy Quick ❯ " --height=100% --layout=reverse --border=rounded --delimiter='|' --with-nth=1 || true)
+else
+  printf '\n  Winmarchy Quick Commands\n  ────────────────────────\n'
+  nl -w2 -s') ' <<<"$(cut -d'|' -f1 <<<"$ITEMS")"
+  printf '\n  Select number: '
+  read -r idx
+  CHOICE=$(sed -n "${idx}p" <<<"$ITEMS" || true)
+fi
+
+[[ -n ${CHOICE:-} ]] || exit 0
+CMD=$(awk -F'|' '{print $2}' <<<"$CHOICE" | xargs)
+[[ -n ${CMD:-} ]] && exec bash -lc "$CMD"
