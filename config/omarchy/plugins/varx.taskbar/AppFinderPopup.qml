@@ -241,8 +241,9 @@ PanelWindow {
         tintAlpha: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassOpacity : 0.26
         refraction: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassRefraction : 0.48
         glowWeight: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassGlow : 0.26
-        noiseAmount: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassNoise : 0.035
+        noiseAmount: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassNoise : 0.030
         squirclePower: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassPower : 3.2
+        cornerLight: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassCornerLight : 0.55
       }
 
       // Blurred mode sheen

@@ -411,8 +411,9 @@ PanelWindow {
       tintAlpha: topWin.taskbarRoot ? topWin.taskbarRoot.glassOpacity : 0.26
       refraction: topWin.taskbarRoot ? topWin.taskbarRoot.glassRefraction : 0.48
       glowWeight: topWin.taskbarRoot ? topWin.taskbarRoot.glassGlow : 0.26
-      noiseAmount: topWin.taskbarRoot ? topWin.taskbarRoot.glassNoise : 0.035
+      noiseAmount: topWin.taskbarRoot ? topWin.taskbarRoot.glassNoise : 0.030
       squirclePower: topWin.taskbarRoot ? topWin.taskbarRoot.glassPower : 3.2
+      cornerLight: topWin.isFloatingBar ? (topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.55) : ((topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.55) * 0.35)
     }
 
     // Blurred mode: serene Windows 11 Acrylic sheen

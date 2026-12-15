@@ -159,8 +159,9 @@ PanelWindow {
       tintAlpha: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassOpacity : 0.26
       refraction: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassRefraction : 0.48
       glowWeight: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassGlow : 0.26
-      noiseAmount: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassNoise : 0.035
+      noiseAmount: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassNoise : 0.030
       squirclePower: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassPower : 3.2
+      cornerLight: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassCornerLight : 0.55
     }
 
     // Blurred mode: soft acrylic sheen

@@ -276,10 +276,25 @@ PopupWindow {
       scale: ccWin.cardScale
       transform: Translate { y: ccWin.cardSlideY }
 
+      // MacShell Tahoe Corner-Light Liquid Glass shader on Control Center card itself!
+      LiquidGlassSurface {
+        anchors.fill: parent
+        visible: ccWin.surfaceMode === "glass"
+        cornerRadius: parent.radius
+        tintColor: ccWin.bgBase
+        accentColor: ccWin.accentColor
+        tintAlpha: Math.max(0.78, ccWin.taskbarRoot ? ccWin.taskbarRoot.glassOpacity + 0.52 : 0.80)
+        refraction: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.50
+        glowWeight: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.28
+        noiseAmount: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassNoise : 0.030
+        squirclePower: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassPower : 3.2
+        cornerLight: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassCornerLight : 0.55
+      }
+
       Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        visible: ccWin.surfaceMode !== "opaque"
+        visible: ccWin.surfaceMode !== "opaque" && ccWin.surfaceMode !== "glass"
         gradient: Gradient {
           GradientStop { position: 0.0; color: ccWin.darkTheme ? Util.alpha(Util.mix("#ffffff", ccWin.accentColor, 0.16), 0.15) : Qt.rgba(1, 1, 1, 0.36) }
           GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.02) }
@@ -579,10 +594,20 @@ PopupWindow {
                 label: "Rim Glow"
                 minVal: 0.0
                 maxVal: 0.60
-                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.26
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.28
                 valueText: Math.round((value / 0.60) * 100) + "%"
                 onAdjusted: function(v) {
                   if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassGlow: Number(v.toFixed(2)) })
+                }
+              }
+
+              GlassSlider {
+                label: "Corner Light"
+                minVal: 0.0
+                maxVal: 1.0
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassCornerLight : 0.55
+                onAdjusted: function(v) {
+                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassCornerLight: Number(v.toFixed(2)) })
                 }
               }
 

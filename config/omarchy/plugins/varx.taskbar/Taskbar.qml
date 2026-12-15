@@ -189,6 +189,7 @@ Item {
   readonly property real glassGlow: taskbarSettings.glassGlow
   readonly property real glassNoise: taskbarSettings.glassNoise
   readonly property real glassPower: taskbarSettings.glassPower
+  readonly property real glassCornerLight: taskbarSettings.glassCornerLight
   readonly property string hideMode: taskbarSettings.hideMode
   readonly property string topBarHideMode: taskbarSettings.topBarHideMode
   readonly property string alignment: taskbarSettings.alignment
@@ -225,10 +226,11 @@ Item {
   function resetGlassDefaults() {
     updateSetting({
       glassOpacity: 0.26,
-      glassRefraction: 0.48,
-      glassGlow: 0.26,
-      glassNoise: 0.035,
-      glassPower: 3.2
+      glassRefraction: 0.50,
+      glassGlow: 0.28,
+      glassNoise: 0.030,
+      glassPower: 3.2,
+      glassCornerLight: 0.55
     })
   }
 
@@ -874,6 +876,7 @@ Item {
             glowWeight: root.glassGlow
             noiseAmount: root.glassNoise
             squirclePower: root.glassPower
+            cornerLight: root.floating ? root.glassCornerLight : (root.glassCornerLight * 0.35)
           }
 
           // Blurred mode: serene Windows 11 Acrylic sheen
