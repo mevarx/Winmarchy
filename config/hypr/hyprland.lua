@@ -148,7 +148,7 @@ end
 -- ignore_alpha = 0.12 ensures Clear mode (alpha 0) has zero blur while
 -- Glass (alpha ~0.28) and Blurred (alpha ~0.64) get real frosted backdrop blur.
 hl.layer_rule({
-  match = { namespace = "^(varx-taskbar|varx-topbar|varx-desktop-widgets|varx-app-finder)$" },
+  match = { namespace = "^(varx-taskbar|varx-topbar|varx-desktop-widgets|varx-app-finder|varx-notes)$" },
   blur = true,
   ignore_alpha = 0.12,
   no_anim = true,

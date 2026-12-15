@@ -307,10 +307,9 @@ PanelWindow {
   }
   onNotesOpenChanged: {
     if (notesOpen) {
-      Qt.callLater(function() {
-        notesPopup.anchor.updateAnchor()
-        noteEdit.forceActiveFocus()
-      })
+      notesPopup.beginFocusPrime()
+    } else {
+      notesPopup.endFocusPrime()
     }
   }
 
@@ -1752,108 +1751,234 @@ PanelWindow {
     }
   }
 
-  // ------------------------------------------------------------------ QUICK NOTES POPUP (Full-area clickable TextEdit + Escape + Auto-save)
-  PopupWindow {
+  // ------------------------------------------------------------------ QUICK NOTES OVERLAY (PanelWindow + Wayland KeyboardFocus Prime + Tahoe Glass + Auto-save)
+  PanelWindow {
     id: notesPopup
-    visible: topWin.notesOpen
-    color: "transparent"
-    implicitWidth: 332
-    implicitHeight: 268
 
-    anchor {
-      window: topWin
-      adjustment: PopupAdjustment.Slide
-      edges: Edges.Top | Edges.Left
-      gravity: Edges.Bottom | Edges.Right
-      onAnchoring: {
-        var pt = topWin.contentItem.mapFromItem(notesPill, notesPill.width / 2, 0)
-        notesPopup.anchor.rect.x = Math.max(8, Math.min(topWin.width - notesPopup.implicitWidth - 8, Math.round(pt.x - notesPopup.implicitWidth / 2)))
-        notesPopup.anchor.rect.y = topBarSurface.y + topBarSurface.height + 6
+    property bool focusPrimed: false
+    property real cardOpacity: topWin.notesOpen ? 1.0 : 0.0
+    property real cardScale: topWin.notesOpen ? 1.0 : 0.95
+    property real cardSlideY: topWin.notesOpen ? 0 : -10
+
+    Behavior on cardOpacity { NumberAnimation { duration: Style.duration(topWin.notesOpen ? 175 : 120); easing.type: Easing.OutCubic } }
+    Behavior on cardScale { NumberAnimation { duration: Style.duration(topWin.notesOpen ? 195 : 120); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+    Behavior on cardSlideY { NumberAnimation { duration: Style.duration(topWin.notesOpen ? 195 : 120); easing.type: Easing.Bezier; easing.bezierCurve: Style.easeOut } }
+
+    function beginFocusPrime() {
+      focusPrimed = false
+      notesFocusTimer.restart()
+      Qt.callLater(function() { noteEdit.forceActiveFocus() })
+    }
+
+    function endFocusPrime() {
+      notesFocusTimer.stop()
+      focusPrimed = false
+    }
+
+    Timer {
+      id: notesFocusTimer
+      interval: 60
+      repeat: false
+      onTriggered: {
+        notesPopup.focusPrimed = true
+        if (topWin.notesOpen) noteEdit.forceActiveFocus()
       }
     }
 
-    HyprlandFocusGrab {
-      active: topWin.notesOpen
-      windows: [notesPopup, topWin]
-      onCleared: topWin.notesOpen = false
+    screen: topWin.screen
+    visible: topWin.notesOpen || cardOpacity > 0.01
+    color: "transparent"
+    surfaceFormat.opaque: false
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.namespace: "varx-notes"
+    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.keyboardFocus: topWin.notesOpen
+      ? (focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+      : WlrKeyboardFocus.None
+
+    onBackingWindowVisibleChanged: if (topWin.notesOpen) beginFocusPrime()
+
+    anchors {
+      top: true
+      bottom: true
+      left: true
+      right: true
     }
 
-    Rectangle {
+    Item {
       anchors.fill: parent
-      anchors.margins: 8
-      radius: 15
-      color: topWin.popupSurface
-      border.width: 1
-      border.color: topWin.glassPillBorder
+      Keys.onEscapePressed: topWin.notesOpen = false
+
+      // Outside-click dismissal
+      MouseArea {
+        anchors.fill: parent
+        enabled: topWin.notesOpen
+        onClicked: topWin.notesOpen = false
+      }
 
       Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        height: 1
-        color: topWin.specularRim
-      }
+        id: notesCard
+        readonly property real pillCenterX: topWin.contentItem.mapFromItem(notesPill, notesPill.width / 2, 0).x
+        x: Math.max(10, Math.min(notesPopup.width - width - 10, Math.round(pillCenterX - width / 2)))
+        y: topBarSurface.y + topBarSurface.height + 8
+        width: 344
+        height: 272
+        radius: 16
+        color: topWin.surfaceMode === "glass" ? "transparent" : topWin.popupSurface
+        border.width: 1
+        border.color: topWin.glassPillBorder
+        opacity: notesPopup.cardOpacity
+        scale: notesPopup.cardScale
+        transform: Translate { y: notesPopup.cardSlideY }
 
-      ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: 12
-        spacing: 8
+        // Crisp 1px outer separation hairline
+        Rectangle {
+          z: -1
+          anchors.fill: parent
+          anchors.margins: -1
+          radius: parent.radius + 1
+          color: "transparent"
+          border.width: 1
+          border.color: topWin.darkTheme ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.12)
+        }
 
-        RowLayout {
-          Layout.fillWidth: true
-          Text {
-            textFormat: Text.PlainText
-            text: "QUICK NOTES"
-            color: Util.alpha(topWin.fgColor, 0.56)
-            font.family: Style.font.family
-            font.pixelSize: Style.font.caption - 1
-            font.bold: true
-            font.letterSpacing: 0.9
-          }
-          Item { Layout.fillWidth: true }
-          Text {
-            textFormat: Text.PlainText
-            text: "Auto-saved • Esc"
-            color: Util.alpha(topWin.fgColor, 0.45)
-            font.family: Style.font.family
-            font.pixelSize: Style.font.caption - 1
-          }
+        // Absorb clicks inside card so outside-click MouseArea doesn't dismiss it
+        MouseArea {
+          anchors.fill: parent
+          acceptedButtons: Qt.AllButtons
+          onClicked: noteEdit.forceActiveFocus()
+        }
+
+        // Translucent Apple Tahoe Liquid Glass shader
+        LiquidGlassSurface {
+          anchors.fill: parent
+          visible: topWin.surfaceMode === "glass"
+          cornerRadius: parent.radius
+          tintColor: Commons.Color.popups.background
+          accentColor: topWin.accentColor
+          tintAlpha: Math.max(0.34, Math.min(0.62, (topWin.taskbarRoot ? topWin.taskbarRoot.glassOpacity : 0.22) + 0.18))
+          refraction: topWin.taskbarRoot ? topWin.taskbarRoot.glassRefraction : 0.65
+          dispersion: topWin.taskbarRoot ? topWin.taskbarRoot.glassDispersion : 0.48
+          blurPx: topWin.taskbarRoot ? topWin.taskbarRoot.glassBlur : 4.5
+          glowWeight: topWin.taskbarRoot ? topWin.taskbarRoot.glassGlow : 0.32
+          noiseAmount: topWin.taskbarRoot ? topWin.taskbarRoot.glassNoise : 0.025
+          squirclePower: topWin.taskbarRoot ? topWin.taskbarRoot.glassPower : 3.2
+          cornerLight: topWin.taskbarRoot ? topWin.taskbarRoot.glassCornerLight : 0.65
         }
 
         Rectangle {
-          Layout.fillWidth: true
-          Layout.fillHeight: true
-          radius: 10
-          color: Util.alpha(topWin.fgColor, 0.05)
-          border.width: 1
-          border.color: noteEdit.activeFocus ? Util.alpha(topWin.accentColor, 0.55) : Util.alpha(topWin.fgColor, 0.10)
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.leftMargin: 18
+          anchors.rightMargin: 18
+          height: 1
+          color: topWin.specularRim
+        }
 
-          Flickable {
-            id: notesFlick
-            anchors.fill: parent
-            anchors.margins: 8
-            clip: true
-            contentWidth: width
-            contentHeight: Math.max(height, noteEdit.implicitHeight)
-            boundsBehavior: Flickable.StopAtBounds
+        ColumnLayout {
+          anchors.fill: parent
+          anchors.margins: 14
+          spacing: 8
 
-            TextEdit {
-              id: noteEdit
-              width: notesFlick.width
-              height: Math.max(notesFlick.height, implicitHeight)
-              wrapMode: TextEdit.Wrap
-              textFormat: TextEdit.PlainText
-              color: topWin.fgColor
-              selectionColor: Util.alpha(topWin.accentColor, 0.35)
+          RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            UiIcon {
+              name: "notes"
+              width: 12
+              height: 12
+              color: topWin.accentColor
+            }
+            Text {
+              textFormat: Text.PlainText
+              text: "QUICK NOTES"
+              color: Util.alpha(topWin.fgColor, 0.60)
               font.family: Style.font.family
-              font.pixelSize: Style.font.body
-              Keys.onEscapePressed: topWin.notesOpen = false
-              onTextChanged: {
-                if (!topWin._syncingNotes && text !== topWin.notesContent) {
-                  topWin.notesContent = text
-                  notesSaveDebounce.restart()
+              font.pixelSize: Style.font.caption - 1
+              font.bold: true
+              font.letterSpacing: 0.9
+            }
+            Item { Layout.fillWidth: true }
+            Rectangle {
+              visible: noteEdit.text.length > 0
+              height: 18
+              width: clrLbl.implicitWidth + 10
+              radius: 6
+              color: clrM.containsMouse ? Util.alpha(Commons.Color.urgent, 0.24) : Util.alpha(topWin.fgColor, 0.08)
+              Text {
+                id: clrLbl
+                anchors.centerIn: parent
+                textFormat: Text.PlainText
+                text: "Clear"
+                color: clrM.containsMouse ? Commons.Color.urgent : Util.alpha(topWin.fgColor, 0.72)
+                font.family: Style.font.family
+                font.pixelSize: 9
+              }
+              MouseArea {
+                id: clrM
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                  noteEdit.text = ""
+                  noteEdit.forceActiveFocus()
+                }
+              }
+            }
+            Text {
+              textFormat: Text.PlainText
+              text: "Auto-saved"
+              color: Util.alpha(topWin.fgColor, 0.45)
+              font.family: Style.font.family
+              font.pixelSize: 9
+            }
+          }
+
+          Rectangle {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            radius: 11
+            color: Util.alpha(topWin.fgColor, 0.06)
+            border.width: 1
+            border.color: noteEdit.activeFocus ? Util.alpha(topWin.accentColor, 0.62) : Util.alpha(topWin.fgColor, 0.12)
+            Behavior on border.color { ColorAnimation { duration: Style.duration(130) } }
+
+            Flickable {
+              id: notesFlick
+              anchors.fill: parent
+              anchors.margins: 10
+              clip: true
+              contentWidth: width
+              contentHeight: Math.max(height, noteEdit.implicitHeight)
+              boundsBehavior: Flickable.StopAtBounds
+
+              Text {
+                visible: noteEdit.text.length === 0
+                textFormat: Text.PlainText
+                text: "Jot down quick notes, links, or TODOs..."
+                color: Util.alpha(topWin.fgColor, 0.36)
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+              }
+
+              TextEdit {
+                id: noteEdit
+                width: notesFlick.width
+                height: Math.max(notesFlick.height, implicitHeight)
+                wrapMode: TextEdit.Wrap
+                textFormat: TextEdit.PlainText
+                color: topWin.fgColor
+                selectionColor: Util.alpha(topWin.accentColor, 0.35)
+                selectedTextColor: topWin.fgColor
+                font.family: Style.font.family
+                font.pixelSize: Style.font.body
+                Keys.onEscapePressed: topWin.notesOpen = false
+                onTextChanged: {
+                  if (!topWin._syncingNotes && text !== topWin.notesContent) {
+                    topWin.notesContent = text
+                    notesSaveDebounce.restart()
+                  }
                 }
               }
             }
