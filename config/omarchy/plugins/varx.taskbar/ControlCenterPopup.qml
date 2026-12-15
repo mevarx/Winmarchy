@@ -58,9 +58,22 @@ PopupWindow {
     dismissed()
   }
 
+  property real displayBrightness: 1.0
+  property bool hasBacklight: true
+  property int pendingBrightnessPct: 100
+
+  Timer {
+    id: brightnessApplyTimer
+    interval: 28
+    repeat: false
+    onTriggered: {
+      if (ccWin.taskbarRoot) ccWin.taskbarRoot.run("brightnessctl -q set " + ccWin.pendingBrightnessPct + "%")
+    }
+  }
+
   Process {
     id: statusProc
-    command: ["sh", "-c", "printf 'NL='; omarchy toggle nightlight --status 2>/dev/null || echo '{}'; printf 'ID='; omarchy toggle idle status 2>/dev/null || echo '{}'"]
+    command: ["sh", "-c", "printf 'NL='; omarchy toggle nightlight --status 2>/dev/null || echo '{}'; printf 'ID='; omarchy toggle idle status 2>/dev/null || echo '{}'; printf 'BR='; brightnessctl -m 2>/dev/null | head -n 1 || echo ''"]
     stdout: StdioCollector {
       onStreamFinished: {
         var lines = String(text || "").split("\n")
@@ -76,6 +89,20 @@ PopupWindow {
               var idl = JSON.parse(line.slice(3))
               ccWin.stayAwakeOn = idl && idl.enabled === false
             } catch (e) {}
+          } else if (line.indexOf("BR=") === 0) {
+            var rawBr = line.slice(3).trim()
+            if (rawBr !== "") {
+              var parts = rawBr.split(",")
+              if (parts.length >= 4) {
+                var pct = parseFloat(String(parts[3]).replace("%", ""))
+                if (isFinite(pct)) {
+                  ccWin.hasBacklight = true
+                  ccWin.displayBrightness = Math.max(0.05, Math.min(1.0, pct / 100.0))
+                }
+              }
+            } else {
+              ccWin.hasBacklight = false
+            }
           }
         }
       }
@@ -607,6 +634,131 @@ PopupWindow {
                 visible: volTrack.fillW < (volTrack.width - 42)
                 textFormat: Text.PlainText
                 text: ccWin.sinkMuted ? "Mute" : (Math.round(ccWin.sinkVolume * 100) + "%")
+                color: Util.alpha(ccWin.fgColor, 0.62)
+                font.family: Style.font.family
+                font.pixelSize: 9
+                font.bold: true
+              }
+            }
+          }
+        }
+
+        // macOS Tahoe Display Brightness Capsule Slider Module
+        Rectangle {
+          visible: ccWin.hasBacklight
+          Layout.fillWidth: true
+          implicitHeight: brightCol.implicitHeight + 18
+          radius: 14
+          color: ccWin.moduleFill
+          border.width: 1
+          border.color: ccWin.moduleBorder
+
+          ColumnLayout {
+            id: brightCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: 9
+            spacing: 6
+
+            RowLayout {
+              Layout.fillWidth: true
+              Text {
+                textFormat: Text.PlainText
+                text: "DISPLAY"
+                color: Util.alpha(ccWin.fgColor, 0.56)
+                font.family: Style.font.family
+                font.pixelSize: 9
+                font.bold: true
+                font.letterSpacing: 0.9
+              }
+              Item { Layout.fillWidth: true }
+              Text {
+                textFormat: Text.PlainText
+                text: Math.round(ccWin.displayBrightness * 100) + "%"
+                color: Util.alpha(ccWin.fgColor, 0.85)
+                font.family: Style.font.family
+                font.pixelSize: 10
+                font.bold: true
+              }
+            }
+
+            Item {
+              id: brightTrack
+              Layout.fillWidth: true
+              Layout.preferredHeight: 28
+
+              readonly property real fillW: Math.max(28, width * ccWin.displayBrightness)
+
+              Rectangle {
+                anchors.fill: parent
+                radius: 14
+                color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(0, 0, 0, 0.09)
+                border.width: 1
+                border.color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(0, 0, 0, 0.09)
+                clip: true
+
+                Rectangle {
+                  anchors.left: parent.left
+                  anchors.top: parent.top
+                  anchors.bottom: parent.bottom
+                  width: brightTrack.fillW
+                  radius: 14
+                  color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.90) : ccWin.accentColor
+
+                  Rectangle {
+                    anchors.right: parent.right
+                    anchors.rightMargin: 3
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 22
+                    height: 22
+                    radius: 11
+                    visible: brightTrack.fillW > 36
+                    color: ccWin.darkTheme ? Qt.rgba(1, 1, 1, 0.96) : Qt.rgba(1, 1, 1, 0.92)
+                    border.width: 1
+                    border.color: Qt.rgba(0, 0, 0, 0.08)
+                  }
+                }
+              }
+
+              MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                function applyAt(mx) {
+                  var usable = Math.max(1, brightTrack.width - 28)
+                  var ratio = Math.max(0.05, Math.min(1.0, (mx - 14) / usable))
+                  ccWin.displayBrightness = ratio
+                  ccWin.pendingBrightnessPct = Math.max(5, Math.min(100, Math.round(ratio * 100)))
+                  brightnessApplyTimer.restart()
+                }
+                onPressed: function(mouse) { applyAt(mouse.x) }
+                onPositionChanged: function(mouse) { if (pressed) applyAt(mouse.x) }
+              }
+
+              Item {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: 30
+
+                Text {
+                  anchors.centerIn: parent
+                  textFormat: Text.PlainText
+                  text: ccWin.displayBrightness < 0.35 ? "\u{F00DE}" : (ccWin.displayBrightness < 0.7 ? "\u{F00DF}" : "\u{F00E0}")
+                  color: ccWin.darkTheme ? Qt.rgba(0.10, 0.12, 0.16, 0.92) : "#FFFFFF"
+                  font.family: Style.font.family
+                  font.pixelSize: 14
+                }
+              }
+
+              Text {
+                anchors.right: parent.right
+                anchors.rightMargin: 10
+                anchors.verticalCenter: parent.verticalCenter
+                visible: brightTrack.fillW < (brightTrack.width - 42)
+                textFormat: Text.PlainText
+                text: Math.round(ccWin.displayBrightness * 100) + "%"
                 color: Util.alpha(ccWin.fgColor, 0.62)
                 font.family: Style.font.family
                 font.pixelSize: 9
