@@ -1,13 +1,15 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Hyprland
+import Quickshell.Wayland
 import qs.Commons
 import qs.Commons as Commons
 import "TaskbarModel.js" as Model
 
-// Premium Apple Liquid Glass × Windows 11 Spotlight App Finder Popup.
-PopupWindow {
+// Premium Apple Liquid Glass × Windows 11 Spotlight App Finder.
+// Built on PanelWindow + WlrKeyboardFocus.Exclusive->OnDemand prime (matching Omarchy's
+// KeyboardPanel) so typing into the search input works immediately on every Wayland open!
+PanelWindow {
   id: finderWin
 
   property var anchorWindow: null
@@ -18,8 +20,29 @@ PopupWindow {
   property string activeCategory: "all"
   property int selectedIndex: 0
   property string statusToast: ""
+  property bool focusPrimed: false
 
   signal dismissed()
+
+  function beginFocusPrime() {
+    focusPrimed = false
+    if (open) {
+      focusPrimeTimer.restart()
+      Qt.callLater(function() { searchInput.forceActiveFocus() })
+    } else {
+      focusPrimeTimer.stop()
+    }
+  }
+
+  Timer {
+    id: focusPrimeTimer
+    interval: 60
+    repeat: false
+    onTriggered: {
+      finderWin.focusPrimed = true
+      if (finderWin.open) searchInput.forceActiveFocus()
+    }
+  }
 
   function showFinder() {
     searchQuery = ""
@@ -28,15 +51,14 @@ PopupWindow {
     selectedIndex = 0
     statusToast = ""
     open = true
-    Qt.callLater(function() {
-      finderWin.anchor.updateAnchor()
-      searchInput.forceActiveFocus()
-    })
+    beginFocusPrime()
   }
 
   function closeFinder() {
     if (!open) return
     open = false
+    focusPrimeTimer.stop()
+    focusPrimed = false
     dismissed()
   }
 
@@ -51,33 +73,28 @@ PopupWindow {
     onTriggered: finderWin.statusToast = ""
   }
 
-  readonly property int screenH: anchorWindow && anchorWindow.screen ? anchorWindow.screen.height : 720
+  screen: anchorWindow ? anchorWindow.screen : null
+  readonly property int screenH: screen ? screen.height : 720
   readonly property int popupH: Math.min(520, Math.max(340, Math.round(screenH - 120)))
+  readonly property int barReserve: taskbarRoot ? taskbarRoot.barSize : 56
 
   visible: open || cardOpacity > 0.01
   color: "transparent"
-  implicitWidth: 668
-  implicitHeight: popupH
+  surfaceFormat.opaque: false
+  exclusionMode: ExclusionMode.Ignore
+  WlrLayershell.namespace: "varx-app-finder"
+  WlrLayershell.layer: WlrLayer.Overlay
+  WlrLayershell.keyboardFocus: open
+    ? (focusPrimed ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+    : WlrKeyboardFocus.None
 
-  anchor {
-    window: finderWin.anchorWindow
-    adjustment: PopupAdjustment.Slide
-    edges: Edges.Top | Edges.Left
-    gravity: Edges.Bottom | Edges.Right
-    onAnchoring: {
-      if (!finderWin.anchorWindow) return
-      var screenW = finderWin.anchorWindow.width
-      var x = Math.round((screenW - finderWin.implicitWidth) / 2)
-      x = Math.max(10, Math.min(screenW - finderWin.implicitWidth - 10, x))
-      finderWin.anchor.rect.x = x
-      finderWin.anchor.rect.y = Math.round(-finderWin.implicitHeight - 6)
-    }
-  }
+  onBackingWindowVisibleChanged: if (open) beginFocusPrime()
 
-  HyprlandFocusGrab {
-    active: finderWin.open
-    windows: finderWin.anchorWindow ? [finderWin, finderWin.anchorWindow] : [finderWin]
-    onCleared: finderWin.closeFinder()
+  anchors {
+    top: true
+    bottom: true
+    left: true
+    right: true
   }
 
   property real cardOpacity: open ? 1.0 : 0.0
@@ -186,10 +203,20 @@ PopupWindow {
     anchors.fill: parent
     Keys.onEscapePressed: finderWin.closeFinder()
 
+    // Outside-click dismissal
+    MouseArea {
+      anchors.fill: parent
+      enabled: finderWin.open
+      onClicked: finderWin.closeFinder()
+    }
+
     Rectangle {
       id: card
-      anchors.fill: parent
-      anchors.margins: 8
+      width: Math.min(652, Math.max(360, finderWin.width - 28))
+      height: finderWin.popupH - 16
+      anchors.horizontalCenter: parent.horizontalCenter
+      anchors.bottom: parent.bottom
+      anchors.bottomMargin: finderWin.barReserve + 12
       radius: 18
       color: finderWin.surfaceColor
       border.width: 1
@@ -198,11 +225,31 @@ PopupWindow {
       scale: finderWin.cardScale
       transform: Translate { y: finderWin.cardSlideY }
 
-      // Curved liquid glass sheen
+      // Absorb clicks inside the card so outside-click MouseArea doesn't dismiss it
+      MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.AllButtons
+      }
+
+      // Liquid Glass shader sheen
+      LiquidGlassSurface {
+        anchors.fill: parent
+        visible: finderWin.surfaceMode === "glass"
+        cornerRadius: parent.radius
+        tintColor: finderWin.bgBase
+        accentColor: finderWin.accentColor
+        tintAlpha: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassOpacity : 0.26
+        refraction: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassRefraction : 0.48
+        glowWeight: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassGlow : 0.26
+        noiseAmount: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassNoise : 0.035
+        squirclePower: finderWin.taskbarRoot ? finderWin.taskbarRoot.glassPower : 3.2
+      }
+
+      // Blurred mode sheen
       Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        visible: finderWin.surfaceMode !== "opaque"
+        visible: finderWin.surfaceMode !== "opaque" && finderWin.surfaceMode !== "glass"
         gradient: Gradient {
           GradientStop { position: 0.0; color: finderWin.darkTheme ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.35) }
           GradientStop { position: 0.42; color: Qt.rgba(1, 1, 1, 0.02) }

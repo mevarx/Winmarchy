@@ -184,6 +184,11 @@ Item {
 
   property var taskbarSettings: Model.defaultSettings()
   readonly property string surfaceMode: taskbarSettings.surfaceMode
+  readonly property real glassOpacity: taskbarSettings.glassOpacity
+  readonly property real glassRefraction: taskbarSettings.glassRefraction
+  readonly property real glassGlow: taskbarSettings.glassGlow
+  readonly property real glassNoise: taskbarSettings.glassNoise
+  readonly property real glassPower: taskbarSettings.glassPower
   readonly property string hideMode: taskbarSettings.hideMode
   readonly property string topBarHideMode: taskbarSettings.topBarHideMode
   readonly property string alignment: taskbarSettings.alignment
@@ -214,6 +219,16 @@ Item {
       metricsWidgetX: -1, metricsWidgetY: -1,
       mediaWidgetX: -1, mediaWidgetY: -1,
       calWidgetX: -1, calWidgetY: -1
+    })
+  }
+
+  function resetGlassDefaults() {
+    updateSetting({
+      glassOpacity: 0.26,
+      glassRefraction: 0.48,
+      glassGlow: 0.26,
+      glassNoise: 0.035,
+      glassPower: 3.2
     })
   }
 
@@ -786,7 +801,7 @@ Item {
       readonly property color surfaceFillColor: {
         var bg = root.background
         if (root.surfaceMode === "clear") return Qt.rgba(bg.r, bg.g, bg.b, 0.0)
-        if (root.surfaceMode === "glass") return Qt.rgba(bg.r, bg.g, bg.b, 0.26)
+        if (root.surfaceMode === "glass") return "transparent"
         if (root.surfaceMode === "blurred") return Qt.rgba(bg.r, bg.g, bg.b, 0.68)
         return Qt.rgba(bg.r, bg.g, bg.b, 1.0)
       }
@@ -847,15 +862,29 @@ Item {
             }
           }
 
-          // Glass / Blurred mode: subtle curved Apple Liquid Glass refraction sheen
+          // Real-time Liquid Glass SDF Refraction Shader (Glass mode)
+          LiquidGlassSurface {
+            anchors.fill: parent
+            visible: root.surfaceMode === "glass"
+            cornerRadius: parent.radius
+            tintColor: root.background
+            accentColor: root.accent
+            tintAlpha: root.glassOpacity
+            refraction: root.glassRefraction
+            glowWeight: root.glassGlow
+            noiseAmount: root.glassNoise
+            squirclePower: root.glassPower
+          }
+
+          // Blurred mode: serene Windows 11 Acrylic sheen
           Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            visible: root.surfaceMode === "glass" || root.surfaceMode === "blurred"
+            visible: root.surfaceMode === "blurred"
             gradient: Gradient {
-              GradientStop { position: 0.0; color: root.darkTheme ? Util.alpha(Util.mix("#ffffff", root.accent, 0.16), root.surfaceMode === "glass" ? 0.13 : 0.05) : Qt.rgba(1, 1, 1, 0.30) }
+              GradientStop { position: 0.0; color: root.darkTheme ? Util.alpha(Util.mix("#ffffff", root.accent, 0.16), 0.05) : Qt.rgba(1, 1, 1, 0.30) }
               GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.01) }
-              GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, root.surfaceMode === "glass" ? 0.06 : 0.03) }
+              GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.03) }
             }
           }
 

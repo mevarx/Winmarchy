@@ -13,6 +13,11 @@ var STAND_INS = [
 function defaultSettings() {
   return {
     surfaceMode: "glass",
+    glassOpacity: 0.26,
+    glassRefraction: 0.48,
+    glassGlow: 0.26,
+    glassNoise: 0.035,
+    glassPower: 3.2,
     hideMode: "autohide",
     topBarHideMode: "locked",
     alignment: "center",
@@ -50,6 +55,12 @@ function normalizeCoord(v) {
   return (isFinite(n) && n >= 0) ? Math.round(n) : -1
 }
 
+function clampFloat(v, lo, hi, fallback) {
+  var n = Number(v)
+  if (!isFinite(n)) return fallback
+  return Math.max(lo, Math.min(hi, n))
+}
+
 function normalizeSettings(raw) {
   var def = defaultSettings()
   if (!raw || typeof raw !== "object") return def
@@ -75,6 +86,11 @@ function normalizeSettings(raw) {
 
   return {
     surfaceMode: surface,
+    glassOpacity: clampFloat(raw.glassOpacity, 0.08, 0.72, def.glassOpacity),
+    glassRefraction: clampFloat(raw.glassRefraction, 0.0, 1.0, def.glassRefraction),
+    glassGlow: clampFloat(raw.glassGlow, 0.0, 0.60, def.glassGlow),
+    glassNoise: clampFloat(raw.glassNoise, 0.0, 0.15, def.glassNoise),
+    glassPower: clampFloat(raw.glassPower, 2.0, 5.0, def.glassPower),
     hideMode: hide,
     topBarHideMode: topHide,
     alignment: align,

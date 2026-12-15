@@ -203,7 +203,7 @@ PanelWindow {
 
   readonly property color surfaceFill: {
     if (surfaceMode === "clear") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.0)
-    if (surfaceMode === "glass") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.26)
+    if (surfaceMode === "glass") return "transparent"
     if (surfaceMode === "blurred") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.68)
     return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 1.0)
   }
@@ -401,15 +401,29 @@ PanelWindow {
       }
     }
 
-    // Apple Liquid Glass curved refraction sheen (Glass / Blurred only)
+    // Real-time Liquid Glass SDF Refraction Shader (Glass mode)
+    LiquidGlassSurface {
+      anchors.fill: parent
+      visible: topWin.surfaceMode === "glass"
+      cornerRadius: parent.radius
+      tintColor: topWin.bgBase
+      accentColor: topWin.accentColor
+      tintAlpha: topWin.taskbarRoot ? topWin.taskbarRoot.glassOpacity : 0.26
+      refraction: topWin.taskbarRoot ? topWin.taskbarRoot.glassRefraction : 0.48
+      glowWeight: topWin.taskbarRoot ? topWin.taskbarRoot.glassGlow : 0.26
+      noiseAmount: topWin.taskbarRoot ? topWin.taskbarRoot.glassNoise : 0.035
+      squirclePower: topWin.taskbarRoot ? topWin.taskbarRoot.glassPower : 3.2
+    }
+
+    // Blurred mode: serene Windows 11 Acrylic sheen
     Rectangle {
       anchors.fill: parent
       radius: parent.radius
-      visible: topWin.surfaceMode === "glass" || topWin.surfaceMode === "blurred"
+      visible: topWin.surfaceMode === "blurred"
       gradient: Gradient {
-        GradientStop { position: 0.0; color: topWin.darkTheme ? Util.alpha(Util.mix("#ffffff", topWin.accentColor, 0.16), topWin.surfaceMode === "glass" ? 0.13 : 0.05) : Qt.rgba(1, 1, 1, 0.30) }
+        GradientStop { position: 0.0; color: topWin.darkTheme ? Util.alpha(Util.mix("#ffffff", topWin.accentColor, 0.16), 0.05) : Qt.rgba(1, 1, 1, 0.30) }
         GradientStop { position: 0.48; color: Qt.rgba(1, 1, 1, 0.01) }
-        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, topWin.surfaceMode === "glass" ? 0.05 : 0.02) }
+        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.02) }
       }
     }
 

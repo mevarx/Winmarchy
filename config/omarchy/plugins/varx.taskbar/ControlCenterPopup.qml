@@ -193,6 +193,71 @@ PopupWindow {
     }
   }
 
+  component GlassSlider: RowLayout {
+    id: gs
+    property string label: ""
+    property real value: 0.5
+    property real minVal: 0.0
+    property real maxVal: 1.0
+    property string valueText: Math.round(value * 100) + "%"
+    signal adjusted(real nextValue)
+
+    Layout.fillWidth: true
+    spacing: 8
+
+    Text {
+      Layout.preferredWidth: 74
+      textFormat: Text.PlainText
+      text: gs.label
+      color: Util.alpha(ccWin.fgColor, 0.78)
+      font.family: Style.font.family
+      font.pixelSize: 10
+    }
+
+    Item {
+      id: gsTrack
+      Layout.fillWidth: true
+      Layout.preferredHeight: 18
+
+      Rectangle {
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        height: 4
+        radius: 2
+        color: Util.alpha(ccWin.fgColor, 0.14)
+
+        Rectangle {
+          height: parent.height
+          radius: 2
+          width: Math.max(4, parent.width * Math.max(0, Math.min(1, (gs.value - gs.minVal) / Math.max(0.0001, gs.maxVal - gs.minVal))))
+          color: ccWin.accentColor
+        }
+      }
+
+      MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        function emitAt(mx) {
+          var ratio = Math.max(0, Math.min(1, mx / Math.max(1, gsTrack.width)))
+          gs.adjusted(gs.minVal + ratio * (gs.maxVal - gs.minVal))
+        }
+        onPressed: function(mouse) { emitAt(mouse.x) }
+        onPositionChanged: function(mouse) { if (pressed) emitAt(mouse.x) }
+      }
+    }
+
+    Text {
+      Layout.preferredWidth: 32
+      horizontalAlignment: Text.AlignRight
+      textFormat: Text.PlainText
+      text: gs.valueText
+      color: Util.alpha(ccWin.fgColor, 0.85)
+      font.family: Style.font.family
+      font.pixelSize: 9
+      font.bold: true
+    }
+  }
+
   Item {
     anchors.fill: parent
     focus: ccWin.open
@@ -385,10 +450,10 @@ PopupWindow {
           }
         }
 
-        // Surface Style Segmented Picker
+        // Surface Style Segmented Picker + Live Liquid Glass Controls
         ColumnLayout {
           Layout.fillWidth: true
-          spacing: 4
+          spacing: 6
           Text {
             textFormat: Text.PlainText
             text: "SURFACE MATERIAL"
@@ -443,6 +508,102 @@ PopupWindow {
                     cursorShape: Qt.PointingHandCursor
                     onClicked: if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: modelData.key })
                   }
+                }
+              }
+            }
+          }
+
+          // Live Liquid Glass Tuning Sliders (OverShifted/LiquidGlass parameters)
+          Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: studioCol.implicitHeight + 16
+            radius: 12
+            color: Util.alpha(ccWin.fgColor, 0.05)
+            border.width: 1
+            border.color: Util.alpha(ccWin.fgColor, 0.09)
+
+            ColumnLayout {
+              id: studioCol
+              anchors.left: parent.left
+              anchors.right: parent.right
+              anchors.top: parent.top
+              anchors.margins: 8
+              spacing: 5
+
+              RowLayout {
+                Layout.fillWidth: true
+                Text {
+                  textFormat: Text.PlainText
+                  text: "LIQUID GLASS TUNING"
+                  color: Util.alpha(ccWin.fgColor, 0.52)
+                  font.family: Style.font.family
+                  font.pixelSize: 9
+                  font.bold: true
+                  font.letterSpacing: 0.8
+                }
+                Item { Layout.fillWidth: true }
+                Rectangle {
+                  width: 44
+                  height: 17
+                  radius: 5
+                  color: rstM.containsMouse ? Util.alpha(ccWin.accentColor, 0.26) : Util.alpha(ccWin.fgColor, 0.08)
+                  Text {
+                    anchors.centerIn: parent
+                    textFormat: Text.PlainText
+                    text: "Reset"
+                    color: ccWin.fgColor
+                    font.family: Style.font.family
+                    font.pixelSize: 9
+                  }
+                  MouseArea {
+                    id: rstM
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (ccWin.taskbarRoot) ccWin.taskbarRoot.resetGlassDefaults()
+                  }
+                }
+              }
+
+              GlassSlider {
+                label: "Refraction"
+                minVal: 0.0
+                maxVal: 1.0
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassRefraction : 0.48
+                onAdjusted: function(v) {
+                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassRefraction: Number(v.toFixed(2)) })
+                }
+              }
+
+              GlassSlider {
+                label: "Rim Glow"
+                minVal: 0.0
+                maxVal: 0.60
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassGlow : 0.26
+                valueText: Math.round((value / 0.60) * 100) + "%"
+                onAdjusted: function(v) {
+                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassGlow: Number(v.toFixed(2)) })
+                }
+              }
+
+              GlassSlider {
+                label: "Frost Noise"
+                minVal: 0.0
+                maxVal: 0.15
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassNoise : 0.035
+                valueText: Math.round((value / 0.15) * 100) + "%"
+                onAdjusted: function(v) {
+                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassNoise: Number(v.toFixed(3)) })
+                }
+              }
+
+              GlassSlider {
+                label: "Glass Tint"
+                minVal: 0.08
+                maxVal: 0.72
+                value: ccWin.taskbarRoot ? ccWin.taskbarRoot.glassOpacity : 0.26
+                onAdjusted: function(v) {
+                  if (ccWin.taskbarRoot) ccWin.taskbarRoot.updateSetting({ surfaceMode: "glass", glassOpacity: Number(v.toFixed(2)) })
                 }
               }
             }

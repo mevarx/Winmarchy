@@ -33,7 +33,7 @@ PanelWindow {
     if (surfaceMode === "clear") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.0)
     if (surfaceMode === "opaque") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.94)
     if (surfaceMode === "blurred") return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.56)
-    return Qt.rgba(bgBase.r, bgBase.g, bgBase.b, 0.24)
+    return "transparent"
   }
 
   readonly property color cardBorder: surfaceMode === "clear"
@@ -149,15 +149,29 @@ PanelWindow {
     Behavior on border.color { ColorAnimation { duration: Style.duration(150) } }
     Behavior on scale { NumberAnimation { duration: Style.duration(160); easing.type: Easing.OutCubic } }
 
-    // Curved Apple Liquid Glass sheen (Glass / Blurred modes only)
+    // Real-time Liquid Glass SDF Refraction Shader (Glass mode)
+    LiquidGlassSurface {
+      visible: desktopWin.surfaceMode === "glass"
+      anchors.fill: parent
+      cornerRadius: parent.radius
+      tintColor: desktopWin.bgBase
+      accentColor: desktopWin.accentColor
+      tintAlpha: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassOpacity : 0.26
+      refraction: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassRefraction : 0.48
+      glowWeight: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassGlow : 0.26
+      noiseAmount: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassNoise : 0.035
+      squirclePower: desktopWin.taskbarRoot ? desktopWin.taskbarRoot.glassPower : 3.2
+    }
+
+    // Blurred mode: soft acrylic sheen
     Rectangle {
-      visible: desktopWin.surfaceMode === "glass" || desktopWin.surfaceMode === "blurred"
+      visible: desktopWin.surfaceMode === "blurred"
       anchors.fill: parent
       radius: parent.radius
       gradient: Gradient {
-        GradientStop { position: 0.0; color: desktopWin.darkTheme ? Util.alpha(Util.mix("#ffffff", desktopWin.accentColor, 0.16), 0.15) : Qt.rgba(1, 1, 1, 0.36) }
+        GradientStop { position: 0.0; color: desktopWin.darkTheme ? Util.alpha(Util.mix("#ffffff", desktopWin.accentColor, 0.16), 0.10) : Qt.rgba(1, 1, 1, 0.30) }
         GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.02) }
-        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.07) }
+        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.05) }
       }
     }
 
