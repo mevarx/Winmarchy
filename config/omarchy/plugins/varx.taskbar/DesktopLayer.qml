@@ -277,7 +277,7 @@ PanelWindow {
   // ------------------------------------------------------------------ 1. DRAGGABLE CLOCK & GREETING WIDGET
   DraggableCard {
     id: clockCard
-    visible: desktopWin.widgetsShown
+    visible: desktopWin.widgetsShown && (desktopWin.taskbarRoot ? desktopWin.taskbarRoot.showClockWidget : true)
     width: 254
     height: 120
     xKey: "clockWidgetX"
@@ -326,7 +326,7 @@ PanelWindow {
   // ------------------------------------------------------------------ 2. DRAGGABLE SYSTEM MONITOR WIDGET
   DraggableCard {
     id: sysCard
-    visible: desktopWin.widgetsShown
+    visible: desktopWin.widgetsShown && (desktopWin.taskbarRoot ? desktopWin.taskbarRoot.showMetricsWidget : true)
     width: 254
     height: 134
     xKey: "metricsWidgetX"
@@ -467,7 +467,7 @@ PanelWindow {
   // ------------------------------------------------------------------ 3. DRAGGABLE NOW-PLAYING ALBUM-ART GLASS WIDGET
   DraggableCard {
     id: mediaCard
-    visible: desktopWin.widgetsShown && desktopWin.activePlayer !== null
+    visible: desktopWin.widgetsShown && (desktopWin.taskbarRoot ? desktopWin.taskbarRoot.showMediaWidget : true) && desktopWin.activePlayer !== null
     width: 254
     height: 92
     xKey: "mediaWidgetX"

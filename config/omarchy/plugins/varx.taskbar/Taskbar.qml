@@ -224,6 +224,9 @@ Item {
   readonly property bool showSearch: taskbarSettings.showSearch
   readonly property bool showTopBar: taskbarSettings.showTopBar
   readonly property bool showDesktopWidgets: taskbarSettings.showDesktopWidgets
+  readonly property bool showClockWidget: taskbarSettings.showClockWidget
+  readonly property bool showMetricsWidget: taskbarSettings.showMetricsWidget
+  readonly property bool showMediaWidget: taskbarSettings.showMediaWidget
   readonly property bool showCalendarWidget: taskbarSettings.showCalendarWidget
   readonly property bool showMetrics: taskbarSettings.showMetrics
   readonly property bool showMedia: taskbarSettings.showMedia
@@ -1702,6 +1705,9 @@ Item {
             ]
           },
           { kind: "toggle", icon: "\u{F056E}", label: strings.t("desktop.widgets"), checked: root.showDesktopWidgets, keepOpen: true, onTriggered: function() { root.updateSetting({ showDesktopWidgets: !root.showDesktopWidgets }); barWindow.openDesktopContextMenu(screenX, screenY) } },
+          { kind: "toggle", icon: "\u{F0954}", label: "Clock Widget", checked: root.showClockWidget, keepOpen: true, onTriggered: function() { root.updateSetting({ showClockWidget: !root.showClockWidget }); barWindow.openDesktopContextMenu(screenX, screenY) } },
+          { kind: "toggle", icon: "\u{F035B}", label: "System Monitor Widget", checked: root.showMetricsWidget, keepOpen: true, onTriggered: function() { root.updateSetting({ showMetricsWidget: !root.showMetricsWidget }); barWindow.openDesktopContextMenu(screenX, screenY) } },
+          { kind: "toggle", icon: "\u{F03E4}", label: "Now Playing Widget", checked: root.showMediaWidget, keepOpen: true, onTriggered: function() { root.updateSetting({ showMediaWidget: !root.showMediaWidget }); barWindow.openDesktopContextMenu(screenX, screenY) } },
           { kind: "toggle", icon: "\u{F00ED}", label: "Calendar Widget", checked: root.showCalendarWidget, keepOpen: true, onTriggered: function() { root.updateSetting({ showCalendarWidget: !root.showCalendarWidget }); barWindow.openDesktopContextMenu(screenX, screenY) } },
           { kind: "action", icon: "\u{F0450}", label: "Reset Widget Positions", onTriggered: function() { root.resetWidgetPositions() } },
           { kind: "toggle", icon: "\u{F04C5}", label: strings.t("desktop.topbar"), checked: root.showTopBar, keepOpen: true, onTriggered: function() { root.updateSetting({ showTopBar: !root.showTopBar }); barWindow.openDesktopContextMenu(screenX, screenY) } },
