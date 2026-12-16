@@ -754,7 +754,7 @@ Item {
       WlrLayershell.layer: WlrLayer.Top
       WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-      exclusionMode: (root.barHidden || isAutoHide) ? ExclusionMode.Ignore : ExclusionMode.Normal
+      exclusionMode: ExclusionMode.Normal
       exclusiveZone: (root.barHidden || isAutoHide) ? 0 : root.barSize
 
       anchors {

@@ -130,7 +130,7 @@ PanelWindow {
   WlrLayershell.namespace: "varx-topbar"
   WlrLayershell.layer: WlrLayer.Top
   WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-  exclusionMode: (barEnabled && !isAutoHide) ? ExclusionMode.Normal : ExclusionMode.Ignore
+  exclusionMode: ExclusionMode.Normal
   exclusiveZone: (barEnabled && !isAutoHide) ? barH : 0
 
   anchors {

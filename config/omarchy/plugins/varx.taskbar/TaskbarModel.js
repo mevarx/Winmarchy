@@ -22,7 +22,7 @@ function defaultSettings() {
     glassPower: 3.2,
     glassCornerLight: 0.65,
     hideMode: "autohide",
-    topBarHideMode: "locked",
+    topBarHideMode: "autohide",
     alignment: "center",
     floating: false,
     compact: false,

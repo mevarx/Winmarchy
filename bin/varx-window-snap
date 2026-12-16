@@ -90,6 +90,17 @@ def main():
     reserved = mon.get("reserved", [0, 0, 0, 0])
     res_l, res_t, res_r, res_b = (reserved + [0, 0, 0, 0])[:4]
 
+    # Never leave stale reserved space when auto-hide is enabled in Winmarchy settings
+    try:
+        with open(os.path.expanduser("~/.config/omarchy/varx-taskbar.json"), "r", encoding="utf-8") as f:
+            tb_cfg = json.load(f)
+        if tb_cfg.get("hideMode") == "autohide":
+            res_b = 0
+        if tb_cfg.get("topBarHideMode") == "autohide" or tb_cfg.get("showTopBar") is False:
+            res_t = 0
+    except Exception:
+        pass
+
     ux = int(round(mon.get("x", 0) + res_l))
     uy = int(round(mon.get("y", 0) + res_t))
     uw = int(round(mon_w - res_l - res_r))
