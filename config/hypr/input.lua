@@ -11,9 +11,9 @@ hl.config({
       -- Windows-style physical click zones: bottom-right corner = Right-Click, anywhere else = Left-Click
       -- (2-finger tap also triggers Right-Click via tap_button_map = "lrm")
       clickfinger_behavior = false,
-      ["tap-to-click"] = true,
+      tap_to_click = true,
       tap_button_map = "lrm",
-      ["tap-and-drag"] = true,
+      tap_and_drag = true,
 
       scroll_factor = 0.6,
       disable_while_typing = true,
