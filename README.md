@@ -113,6 +113,12 @@ The installer automatically backs up your existing Hyprland, GTK, Firefox, and p
 | `Alt + Double-Left-Click` | Minimize a mini-layout window straight to the taskbar |
 | `Shift + Click` / `Middle-Click` app icon | Launch a new window of that app |
 | `Scroll Wheel` on multi-window icon | Cycle through open/minimized windows of that app |
+| `2-Finger Scroll` | Windows 11 natural scroll ("down motion scrolls up") |
+| `1-Finger Tap` / `2-Finger Tap` / `Bottom-Right Click` | Left-Click / Right-Click / Right-Click (Precision Touchpad) |
+| `3-Finger Swipe ←` / `→` | Switch between open windows (`Alt+Tab` style) |
+| `3-Finger Swipe ↓` / `↑` | Show Desktop (`Win+D`) / Open Start Launcher |
+| `4-Finger Swipe ←` / `→` | Switch Virtual Desktops (Workspaces) |
+| `4-Finger Swipe ↓` / `↑` | Minimize / Maximize-Restore active window |
 
 ---
 

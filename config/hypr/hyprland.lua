@@ -40,6 +40,9 @@ do
   end
 end
 
+-- Replace Omarchy's macOS-style default touchpad gestures with Windows 11 Precision Touchpad gestures (defined in hypr/input.lua).
+omarchy_default_gestures = false
+
 -- Load Omarchy defaults.
 require("default.hypr.omarchy")
 

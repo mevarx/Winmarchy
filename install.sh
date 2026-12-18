@@ -52,7 +52,7 @@ done
 # 3. Install Hyprland Lua overrides
 info "Installing Hyprland configuration to ~/.config/hypr..."
 mkdir -p "$HOME/.config/hypr"
-for f in hyprland.lua looknfeel.lua bindings.lua; do
+for f in hyprland.lua looknfeel.lua bindings.lua input.lua; do
   backup_if_exists "$HOME/.config/hypr/$f"
   cp "$REPO_DIR/config/hypr/$f" "$HOME/.config/hypr/$f"
   ok "Installed ~/.config/hypr/$f"
