@@ -66,11 +66,15 @@ rm -rf "$HOME/.config/omarchy/plugins/varx.taskbar"
 cp -r "$REPO_DIR/config/omarchy/plugins/varx.taskbar" "$HOME/.config/omarchy/plugins/varx.taskbar"
 ok "Installed ~/.config/omarchy/plugins/varx.taskbar"
 
-if [[ -d "$REPO_DIR/config/omarchy/themes/winmarchy-halo" ]]; then
-  backup_if_exists "$HOME/.config/omarchy/themes/winmarchy-halo"
-  rm -rf "$HOME/.config/omarchy/themes/winmarchy-halo"
-  cp -r "$REPO_DIR/config/omarchy/themes/winmarchy-halo" "$HOME/.config/omarchy/themes/winmarchy-halo"
-  ok "Installed ~/.config/omarchy/themes/winmarchy-halo (theme + 4 curated wallpapers)"
+if [[ -d "$REPO_DIR/config/omarchy/themes" ]]; then
+  for theme_dir in "$REPO_DIR"/config/omarchy/themes/*; do
+    [[ -d "$theme_dir" ]] || continue
+    tname="$(basename "$theme_dir")"
+    backup_if_exists "$HOME/.config/omarchy/themes/$tname"
+    rm -rf "$HOME/.config/omarchy/themes/$tname"
+    cp -r "$theme_dir" "$HOME/.config/omarchy/themes/$tname"
+    ok "Installed Omarchy theme: $tname"
+  done
 fi
 
 # 5. Install Win11-Fluent Hyprcursor + Xcursor theme

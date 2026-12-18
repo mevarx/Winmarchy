@@ -152,6 +152,25 @@ Your pre-install backups remain untouched in `~/.config/winmarchy-backups/`.
 
 ---
 
+## Bundled Themes & Wallpapers
+
+Winmarchy ships with two curated dark Omarchy themes out of the box (switch anytime via `Super + Ctrl + T` or `omarchy theme set <name>`):
+
+- **`winmarchy-halo`** — Deep obsidian monochrome surfaces (`#090a0d`) with cool silver-ice (`#9cc5f8`) Liquid Glass accents and 3 curated mountain & obsidian wave wallpapers (`01-halo-peaks.jpg`, `02-obsidian-mist.jpg`, `04-obsidian-waves.jpg`).
+- **`sumi`** *(by [HANCORE-linux](https://github.com/HANCORE-linux/omarchy-sumi-theme))* — Ink-black (`#020202`) palette with silver mint, steel blue, and cream highlights plus 7 6K atmospheric wallpapers (`1-gravity.webp` through `7-sumi.webp`). *(For the optional animated `.mp4` intro/loop backgrounds, run `omarchy theme install https://github.com/HANCORE-linux/omarchy-sumi-theme`.)*
+
+---
+
+## Credits & Inspirations
+
+- **[omarchy-sumi-theme](https://github.com/HANCORE-linux/omarchy-sumi-theme)** by **HANCORE-linux** (MIT) — Sumi color palette, theme files, and 7 6K atmospheric wallpapers.
+- **[LiquidGlass](https://github.com/OverShifted/LiquidGlass)** by **OverShifted** — Superellipse SDF bevel geometry and optical frost grain concepts.
+- **[MacShell](https://github.com/0-ss/MacShell)** by **0-ss** — macOS Tahoe quartic bevel normals, Snell's Law lensing, directional specular rim, meniscus highlight, and corner-light border physics.
+- **[halo-hyprland](https://github.com/f967vQkOxbAIMa1H/halo-hyprland)** — Smart floating window size stepping, silent workspace send, live keybind cheat sheet, and quick commands inspiration.
+- **[eww](https://github.com/elkowar/eww)** by **elkowar** — Minimal geometric bar iconography and compact inline metric troughs.
+
+---
+
 ## License
 
 Released under the [MIT License](LICENSE).
