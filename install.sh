@@ -58,7 +58,7 @@ for f in hyprland.lua looknfeel.lua bindings.lua input.lua; do
   ok "Installed ~/.config/hypr/$f"
 done
 
-# 4. Install Omarchy shell full-bar plugin (varx.taskbar) & Winmarchy Halo theme
+# 4. Install Omarchy shell full-bar plugin (varx.taskbar) & Sumi theme
 info "Installing varx.taskbar Omarchy shell plugin..."
 mkdir -p "$HOME/.config/omarchy/plugins" "$HOME/.config/omarchy/themes"
 backup_if_exists "$HOME/.config/omarchy/plugins/varx.taskbar"
@@ -147,8 +147,8 @@ if command -v omarchy >/dev/null 2>&1; then
   omarchy plugin validate "$HOME/.config/omarchy/plugins/varx.taskbar" && ok "Plugin validated"
   omarchy dock visibility off >/dev/null 2>&1 || true
   omarchy bar use varx.taskbar >/dev/null 2>&1 || true
-  omarchy theme set winmarchy-halo >/dev/null 2>&1 || true
-  ok "Disabled stock dock, activated varx.taskbar & applied Winmarchy Halo theme"
+  omarchy theme set sumi >/dev/null 2>&1 || true
+  ok "Disabled stock dock, activated varx.taskbar & applied Sumi theme"
 fi
 
 if command -v hyprctl >/dev/null 2>&1; then

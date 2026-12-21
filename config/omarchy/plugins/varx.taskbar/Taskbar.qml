@@ -77,6 +77,7 @@ Item {
     right: [
       { id: "omarchy.tray" },
       { id: "omarchy.indicators" },
+      { id: "omarchy.agents" },
       { id: "omarchy.bluetooth" },
       { id: "omarchy.network" },
       { id: "omarchy.audio" },
@@ -165,6 +166,38 @@ Item {
 
   function moduleWidgets(id) {
     return hostedWidgets[String(id || "")] || []
+  }
+
+  function panelWidgetIdAt(section, index) {
+    var sec = String(section || "right")
+    var list = layoutConfig[sec] || []
+    var idx = parseInt(index, 10)
+    if (!isFinite(idx) || idx < 1) return ""
+    var seen = 0
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i].id
+      if (id === "omarchy.tray" || id === "omarchy.indicators") continue
+      seen++
+      if (seen === idx) return id
+    }
+    return ""
+  }
+
+  signal ipcToggleFinder()
+  signal ipcOpenFinder()
+  signal ipcCloseFinder()
+  signal ipcToggleControlCenter()
+  signal ipcOpenControlCenter()
+  signal ipcCloseControlCenter()
+
+  IpcHandler {
+    target: "varx.taskbar"
+    function toggleFinder(): void { root.ipcToggleFinder() }
+    function openFinder(): void { root.ipcOpenFinder() }
+    function closeFinder(): void { root.ipcCloseFinder() }
+    function toggleControlCenter(): void { root.ipcToggleControlCenter() }
+    function openControlCenter(): void { root.ipcOpenControlCenter() }
+    function closeControlCenter(): void { root.ipcCloseControlCenter() }
   }
 
   function run(command) {
@@ -697,7 +730,7 @@ Item {
       property string pendingPreviewKey: ""
       property real pendingPreviewX: 0
       property bool hoveredAppSlot: false
-      readonly property bool contextMenuOpen: contextMenu.open || appFinder.open || windowPreview.open
+      readonly property bool contextMenuOpen: contextMenu.open || appFinder.open || windowPreview.open || taskbarControlCenter.open
       readonly property bool hasPopout: root.activePopout !== null
       readonly property bool pointerOnBar: barHover.hovered || cushionHover.hovered || edgeHover.hovered || windowPreview.hovered
 
@@ -1529,9 +1562,16 @@ Item {
               widgetId: "omarchy.indicators"
               fixedEdge: "end"
             }
+
+            HostedWidget {
+              anchors.verticalCenter: parent.verticalCenter
+              widgetId: "omarchy.agents"
+              fixedEdge: "end"
+            }
           }
 
           // Quick Settings cluster (transparent at rest, soft wash on hover — ZERO double-glass box!)
+          // Left-clicking Bluetooth, Network, Sound, or Battery opens Winmarchy's custom glass Control Center.
           Rectangle {
             id: quickSettingsPill
             anchors.verticalCenter: parent.verticalCenter
@@ -1539,7 +1579,7 @@ Item {
             width: quickSettingsRow.implicitWidth > 0 ? quickSettingsRow.implicitWidth + 10 : 0
             opacity: quickSettingsRow.implicitWidth > 0 ? 1 : 0
             radius: 8
-            color: qsHover.hovered ? barWindow.hoverWash : "transparent"
+            color: (qsHover.hovered || taskbarControlCenter.open) ? barWindow.hoverWash : "transparent"
             Behavior on color { ColorAnimation { duration: Style.duration(140) } }
 
             HoverHandler { id: qsHover }
@@ -1553,6 +1593,20 @@ Item {
               HostedWidget { anchors.verticalCenter: parent.verticalCenter; widgetId: "omarchy.network"; fixedEdge: "end" }
               HostedWidget { anchors.verticalCenter: parent.verticalCenter; widgetId: "omarchy.audio"; fixedEdge: "end" }
               HostedWidget { anchors.verticalCenter: parent.verticalCenter; widgetId: "omarchy.power"; fixedEdge: "end" }
+            }
+
+            MouseArea {
+              anchors.fill: parent
+              acceptedButtons: Qt.LeftButton | Qt.RightButton
+              cursorShape: Qt.PointingHandCursor
+              onClicked: function(mouse) {
+                if (mouse.button === Qt.RightButton) {
+                  var rpt = quickSettingsPill.mapToItem(barFrame, 0, 0)
+                  barWindow.openTaskbarContextMenu(rpt.x)
+                  return
+                }
+                barWindow.toggleTaskbarControlCenter()
+              }
             }
           }
 
@@ -1836,11 +1890,76 @@ Item {
         surfaceMode: root.surfaceMode
       }
 
+      function toggleTaskbarControlCenter() {
+        if (taskbarControlCenter.open) {
+          taskbarControlCenter.close()
+          return
+        }
+        barWindow.openTaskbarControlCenter()
+      }
+
+      function openTaskbarControlCenter() {
+        previewOpenTimer.stop()
+        windowPreview.close()
+        appFinder.closeFinder()
+        contextMenu.close()
+        if (root.activePopout && typeof root.activePopout.close === "function") root.activePopout.close()
+        barWindow.pulseHoldOpen(1800)
+        var pt = quickSettingsPill.mapToItem(barWindow.contentItem, quickSettingsPill.width / 2, 0)
+        taskbarControlCenter.showCenter(pt.x, barFrame.y - 6)
+      }
+
       AppFinderPopup {
         id: appFinder
         anchorWindow: barWindow
         taskbarRoot: root
         surfaceMode: root.surfaceMode
+      }
+
+      ControlCenterPopup {
+        id: taskbarControlCenter
+        anchorWindow: barWindow
+        taskbarRoot: root
+        surfaceMode: root.surfaceMode
+        openUpward: true
+      }
+
+      function isActiveIpcScreen() {
+        var mon = Hyprland.focusedMonitor
+        return !mon || !barWindow.screen || String(mon.name || "") === String(barWindow.screen.name || "")
+      }
+
+      Connections {
+        target: root
+        function onIpcToggleFinder() {
+          if (!barWindow.isActiveIpcScreen()) return
+          if (appFinder.open) appFinder.closeFinder()
+          else {
+            taskbarControlCenter.close()
+            barWindow.pulseHoldOpen(1800)
+            appFinder.showFinder()
+          }
+        }
+        function onIpcOpenFinder() {
+          if (!barWindow.isActiveIpcScreen()) return
+          taskbarControlCenter.close()
+          barWindow.pulseHoldOpen(1800)
+          appFinder.showFinder()
+        }
+        function onIpcCloseFinder() {
+          appFinder.closeFinder()
+        }
+        function onIpcToggleControlCenter() {
+          if (!barWindow.isActiveIpcScreen()) return
+          barWindow.toggleTaskbarControlCenter()
+        }
+        function onIpcOpenControlCenter() {
+          if (!barWindow.isActiveIpcScreen()) return
+          barWindow.openTaskbarControlCenter()
+        }
+        function onIpcCloseControlCenter() {
+          taskbarControlCenter.close()
+        }
       }
 
       TopNavbar {

@@ -158,11 +158,10 @@ Your pre-install backups remain untouched in `~/.config/winmarchy-backups/`.
 
 ---
 
-## Bundled Themes & Wallpapers
+## Bundled Theme & Wallpapers
 
-Winmarchy ships with two curated dark Omarchy themes out of the box (switch anytime via `Super + Ctrl + T` or `omarchy theme set <name>`):
+Winmarchy ships with the **Sumi** dark Omarchy theme as its default (switch anytime via `Super + Ctrl + T` or `omarchy theme set <name>`):
 
-- **`winmarchy-halo`** — Deep obsidian monochrome surfaces (`#090a0d`) with cool silver-ice (`#9cc5f8`) Liquid Glass accents and 3 curated mountain & obsidian wave wallpapers (`01-halo-peaks.jpg`, `02-obsidian-mist.jpg`, `04-obsidian-waves.jpg`).
 - **`sumi`** *(by [HANCORE-linux](https://github.com/HANCORE-linux/omarchy-sumi-theme))* — Ink-black (`#020202`) palette with silver mint, steel blue, and cream highlights plus 7 6K atmospheric wallpapers (`1-gravity.webp` through `7-sumi.webp`). *(For the optional animated `.mp4` intro/loop backgrounds, run `omarchy theme install https://github.com/HANCORE-linux/omarchy-sumi-theme`.)*
 
 ---
