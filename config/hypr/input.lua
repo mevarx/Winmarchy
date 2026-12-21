@@ -47,12 +47,12 @@ hl.gesture({
   end,
 })
 
--- 3-Finger Up: Open Winmarchy App Finder
+-- 3-Finger Up: Open Start / App Launcher (Task View feel)
 hl.gesture({
   fingers = 3,
   direction = "up",
   action = function()
-    hl.exec_cmd("omarchy-shell varx.taskbar toggleFinder")
+    hl.dispatch(hl.dsp.global("omarchy:menu.root"))
   end,
 })
 

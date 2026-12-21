@@ -31,16 +31,6 @@ end
 o.rebind("SUPER + F1", "Winmarchy Keybind Cheat Sheet", { tui = home .. "/.local/bin/varx-keyhelp", focus = true })
 o.rebind("SUPER + X", "Winmarchy Quick Commands", { tui = home .. "/.local/bin/varx-quick", focus = true })
 
--- Winmarchy App Finder & Control Center (replaces default Omarchy menu / stock panels):
-o.rebind("SUPER + SPACE", "Winmarchy App Finder (Win + Space)", { ipc = "varx.taskbar.toggleFinder" })
-o.rebind("SUPER + ALT + SPACE", "Winmarchy App Finder", { ipc = "varx.taskbar.toggleFinder" })
-o.rebind("SUPER + A", "Quick Settings / Control Center (Win + A)", { ipc = "varx.taskbar.toggleControlCenter" })
-o.rebind("SUPER + CTRL + A", "Sound / Control Center", { ipc = "varx.taskbar.toggleControlCenter" })
-o.rebind("SUPER + CTRL + B", "Bluetooth / Control Center", { ipc = "varx.taskbar.toggleControlCenter" })
-o.rebind("SUPER + CTRL + N", "Network / Control Center", { ipc = "varx.taskbar.toggleControlCenter" })
-o.rebind("SUPER + CTRL + P", "Battery / Control Center", { ipc = "varx.taskbar.toggleControlCenter" })
-o.rebind("SUPER + CTRL + X", "Agents", { panel = "omarchy.agents" })
-
 -- Authentic Windows 11 muscle-memory shortcuts:
 o.rebind("SUPER + D", "Show / restore desktop (Win + D)", home .. "/.local/bin/varx-show-desktop")
 o.rebind("SUPER + E", "Open File Explorer (Win + E)", "omarchy-launch-files")

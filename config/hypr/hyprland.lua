@@ -158,9 +158,9 @@ hl.layer_rule({
   animation = "none",
 })
 
--- Cohesive frosted glass blur on Omarchy popups, menus, and notifications.
+-- Cohesive frosted glass blur on Omarchy popups, menus, panels, and notifications.
 hl.layer_rule({
-  match = { namespace = "^(omarchy-menu|omarchy-notifications|omarchy-osd|omarchy-keyboard-panel|omarchy-clipboard|omarchy-emojis)$" },
+  match = { namespace = "^(omarchy-menu|omarchy-notifications|omarchy-osd|omarchy-keyboard-panel|omarchy-clipboard|omarchy-emojis|omarchy-polkit|omarchy-reminders|omarchy-network-qr|omarchy-fingerprint|omarchy-dock-apps|omarchy-image-selector)$" },
   blur = true,
-  ignore_alpha = 0.15,
+  ignore_alpha = 0.12,
 })

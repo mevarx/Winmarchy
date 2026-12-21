@@ -16,7 +16,6 @@ PopupWindow {
   property real anchorX: 1100
   property real anchorY: 40
   property bool open: false
-  property bool openUpward: false
   property string surfaceMode: "glass"
 
   // Collapsible Liquid Glass Studio (expanded by default in glass mode, 1-click toggle)
@@ -33,8 +32,6 @@ PopupWindow {
 
   property bool nightLightOn: false
   property bool stayAwakeOn: false
-  property int batteryPct: -1
-  property string batteryStatus: ""
 
   readonly property real screenW: (anchorWindow && anchorWindow.screen)
     ? anchorWindow.screen.width
@@ -76,7 +73,7 @@ PopupWindow {
 
   Process {
     id: statusProc
-    command: ["sh", "-c", "printf 'NL='; omarchy toggle nightlight --status 2>/dev/null || echo '{}'; printf 'ID='; omarchy toggle idle status 2>/dev/null || echo '{}'; printf 'BR='; brightnessctl -m 2>/dev/null | head -n 1 || echo ''; printf 'BAT='; cat /sys/class/power_supply/BAT*/capacity 2>/dev/null | head -n 1 || echo ''; printf 'BSTS='; cat /sys/class/power_supply/BAT*/status 2>/dev/null | head -n 1 || echo ''"]
+    command: ["sh", "-c", "printf 'NL='; omarchy toggle nightlight --status 2>/dev/null || echo '{}'; printf 'ID='; omarchy toggle idle status 2>/dev/null || echo '{}'; printf 'BR='; brightnessctl -m 2>/dev/null | head -n 1 || echo ''"]
     stdout: StdioCollector {
       onStreamFinished: {
         var lines = String(text || "").split("\n")
@@ -106,11 +103,6 @@ PopupWindow {
             } else {
               ccWin.hasBacklight = false
             }
-          } else if (line.indexOf("BAT=") === 0) {
-            var b = parseInt(line.slice(4).trim(), 10)
-            ccWin.batteryPct = isFinite(b) ? Math.max(0, Math.min(100, b)) : -1
-          } else if (line.indexOf("BSTS=") === 0) {
-            ccWin.batteryStatus = line.slice(5).trim()
           }
         }
       }
@@ -147,9 +139,7 @@ PopupWindow {
       var sw = ccWin.anchorWindow.width
       var x = Math.max(8, Math.min(sw - w - 10, Math.round(ccWin.anchorX - w + 40)))
       ccWin.anchor.rect.x = x
-      ccWin.anchor.rect.y = ccWin.openUpward
-        ? Math.max(8, Math.round(ccWin.anchorY - ccWin.implicitHeight))
-        : Math.round(ccWin.anchorY)
+      ccWin.anchor.rect.y = Math.round(ccWin.anchorY)
     }
   }
 
@@ -448,29 +438,6 @@ PopupWindow {
             font.pixelSize: 9
             font.bold: true
             font.letterSpacing: 1.1
-          }
-          Rectangle {
-            visible: ccWin.batteryPct >= 0
-            radius: 7
-            height: 18
-            implicitWidth: batText.implicitWidth + 12
-            color: ccWin.moduleFill
-            border.width: 1
-            border.color: ccWin.moduleBorder
-
-            Text {
-              id: batText
-              anchors.centerIn: parent
-              textFormat: Text.PlainText
-              text: (ccWin.batteryStatus === "Charging" ? "\u{F0084} " : "\u{F0079} ")
-                + ccWin.batteryPct + "%"
-              color: ccWin.batteryStatus === "Charging"
-                ? ccWin.accentColor
-                : Util.alpha(ccWin.fgColor, 0.86)
-              font.family: Style.font.family
-              font.pixelSize: 9
-              font.weight: Font.DemiBold
-            }
           }
           Item { Layout.fillWidth: true }
           Text {
